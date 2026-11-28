@@ -17227,11 +17227,11 @@ function buildArena(parent) {
   parent.add(new Se(merged(darkArchParts), matWindowDim));
   parent.add(new Se(merged(goldArchParts), matWindowLit));
   const sideSlabs = [
-    [16.35, -6, 10, 5],
-    [16.35, 6, 10, 6],
-    [-16.35, -10, 6, 4],
-    [-16.35, 0, 12, 6],
-    [-16.35, 10, 6, 5]
+    [19.4, -6, 10, 5],
+    [19.4, 6, 10, 6],
+    [-19.4, -10, 6, 4],
+    [-19.4, 0, 12, 6],
+    [-19.4, 10, 6, 5]
   ];
   const sideSlabParts = [];
   const sideFrameParts = [];
