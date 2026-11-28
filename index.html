@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foglight — Playtest</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #0d1426; height: 100%; }
+  canvas { display: block; touch-action: none; }
+
+  /* Game-over overlay (playtest shim only — the Remix host owns this screen in production). */
+  #pt-gameover {
+    position: fixed; inset: 0; z-index: 30; display: none;
+    align-items: center; justify-content: center; flex-direction: column;
+    background: rgba(8, 6, 4, 0.82); color: #e8ddc9;
+    font-family: Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    text-align: center; padding: 24px;
+  }
+  #pt-gameover h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: 4px; color: #c9a227; font-weight: normal; }
+  #pt-gameover p { margin: 4px 0 20px; font-size: 18px; color: #b8ab8d; }
+  #pt-gameover button {
+    font-family: inherit; font-size: 18px; letter-spacing: 2px;
+    padding: 12px 28px; cursor: pointer; color: #171009;
+    background: #c9a227; border: 1px solid #e3c565; border-radius: 2px;
+  }
+  #pt-gameover button:active { background: #e3c565; }
+
+  /* Small fading hint, top centre. */
+  #pt-hint {
+    position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    z-index: 25; pointer-events: none; color: #e8ddc9; opacity: 0.85;
+    font-family: Palatino, Georgia, serif; font-size: 14px; letter-spacing: 1px;
+    background: rgba(13, 10, 8, 0.55); border: 1px solid rgba(201, 162, 39, 0.55);
+    padding: 6px 12px; border-radius: 2px; transition: opacity 1s; white-space: nowrap;
+  }
+
+  /* Rotate hint: portrait phones only, non-blocking, tap to dismiss. */
+  #pt-rotate {
+    position: fixed; inset: 0; z-index: 40; display: none;
+    align-items: center; justify-content: center; text-align: center;
+    background: rgba(8, 6, 4, 0.72); color: #e8ddc9;
+    font-family: Palatino, Georgia, serif; font-size: 18px; padding: 24px; cursor: pointer;
+  }
+
+  /* Virtual joystick — coarse pointers (touch) only; hidden on desktop. */
+  #pt-stick {
+    position: fixed; left: calc(18px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom));
+    width: 124px; height: 124px; border-radius: 50%; z-index: 15; display: none;
+    border: 2px solid rgba(201, 162, 39, 0.55); background: rgba(13, 10, 8, 0.35);
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  #pt-knob {
+    position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(201, 162, 39, 0.75); border: 2px solid #e3c565;
+  }
+</style>
+</head>
+<body>
+<div id="pt-hint">FOGLIGHT — playtest &nbsp;·&nbsp; move with WASD or the stick &nbsp;·&nbsp; landscape recommended</div>
+<div id="pt-rotate">Rotate your phone to landscape<br>for the best view — tap to dismiss</div>
+<div id="pt-stick"><div id="pt-knob"></div></div>
+<div id="pt-gameover">
+  <h1 id="pt-over-title">RUN COMPLETE</h1>
+  <p id="pt-over-score">Score: 0</p>
+  <button id="pt-again" type="button">PLAY AGAIN</button>
+</div>
+
+<script>
+/* Playtest host shim: implements the window.RemixSDK surface the game uses
+   (remix.ts: ready / onPlayAgain / onToggleMute / onGameInfo /
+   singlePlayer.actions.gameOver|saveGameState|hapticFeedback /
+   onGameStateUpdated / multiplayer). The real Remix host owns all of this in
+   production; this shim exists ONLY for this playtest page. */
+(function () {
+  var playAgainCb = null;
+  var gameOverShown = false;
+  var overEl = document.getElementById('pt-gameover');
+  var overScoreEl = document.getElementById('pt-over-score');
+  var againBtn = document.getElementById('pt-again');
+
+  var GAME_INFO = {
+    player: { id: 'local', name: 'Player', purchasedItems: [] },
+    players: [{ id: 'local', name: 'Player', purchasedItems: [] }],
+    viewContext: 'full_screen',
+    contentSafeAreaInset: { top: 0, right: 0, bottom: 0, left: 0 },
+    initialGameState: null,
+    levelBased: { progress: { currentLevelIndex: 1 } }
+  };
+
+  window.RemixSDK = {
+    ready: function () { return Promise.resolve(GAME_INFO); },
+    onPlayAgain: function (cb) { playAgainCb = cb; },
+    onToggleMute: function () {},
+    onGameInfo: function () {},
+    onGameStateUpdated: function () {},
+    singlePlayer: {
+      actions: {
+        gameOver: function (data) {
+          // Exactly once per run: remix.ts already guards re-entry, but the
+          // overlay must not stack either.
+          if (gameOverShown) return;
+          gameOverShown = true;
+          overScoreEl.textContent = 'Score: ' + (data && typeof data.score === 'number' ? data.score : 0);
+          overEl.style.display = 'flex';
+        },
+        saveGameState: function () {},
+        hapticFeedback: function () {}
+      }
+    },
+    multiplayer: {}
+  };
+
+  againBtn.addEventListener('click', function () {
+    overEl.style.display = 'none';
+    gameOverShown = false;
+    // The host onPlayAgain wrapper in remix.ts re-arms gameOver and fires
+    // the game's own listener (startRun). No reload.
+    if (playAgainCb) playAgainCb();
+  });
+
+  // Hint fades after a few seconds; it never blocks input.
+  setTimeout(function () {
+    var h = document.getElementById('pt-hint');
+    if (h) h.style.opacity = '0';
+  }, 6000);
+
+  // Rotate hint: portrait + coarse pointer only, tap to dismiss.
+  var coarse = window.matchMedia('(pointer: coarse)').matches;
+  var rotateEl = document.getElementById('pt-rotate');
+  function checkRotate() {
+    rotateEl.style.display = (coarse && window.innerHeight > window.innerWidth) ? 'flex' : 'none';
+  }
+  if (coarse) {
+    checkRotate();
+    window.addEventListener('resize', checkRotate);
+    rotateEl.addEventListener('click', function () { rotateEl.style.display = 'none'; });
+  }
+
+  /* Virtual joystick (touch only). Drag sets a direction; the game reads
+     window keydown/keyup (systems/input.ts), so the stick dispatches
+     synthetic KeyboardEvents for w/a/s/d — the game's Input is untouched. */
+  if (coarse) {
+    var stick = document.getElementById('pt-stick');
+    var knob = document.getElementById('pt-knob');
+    stick.style.display = 'block';
+    var held = new Set();
+    var activePointer = null;
+    var R = 44; // max knob travel, px
+
+    function setKeys(want) {
+      for (var k of ['w', 'a', 's', 'd']) {
+        if (want.has(k) && !held.has(k)) {
+          held.add(k);
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+        } else if (!want.has(k) && held.has(k)) {
+          held.delete(k);
+          window.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true, cancelable: true }));
+        }
+      }
+    }
+    function releaseAll() {
+      setKeys(new Set());
+      knob.style.transform = 'translate(-50%, -50%)';
+      activePointer = null;
+    }
+    function moveFromEvent(e) {
+      var r = stick.getBoundingClientRect();
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var dx = e.clientX - cx, dy = e.clientY - cy;
+      var len = Math.hypot(dx, dy);
+      if (len > R) { dx = dx / len * R; dy = dy / len * R; }
+      knob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+      var want = new Set();
+      if (dy < -R * 0.35) want.add('w');
+      if (dy > R * 0.35) want.add('s');
+      if (dx < -R * 0.35) want.add('a');
+      if (dx > R * 0.35) want.add('d');
+      setKeys(want);
+    }
+    stick.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      activePointer = e.pointerId;
+      try { stick.setPointerCapture(e.pointerId); } catch (err) {}
+      moveFromEvent(e);
+    });
+    stick.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== activePointer) return;
+      e.preventDefault();
+      moveFromEvent(e);
+    });
+    stick.addEventListener('pointerup', function (e) {
+      if (e.pointerId !== activePointer) return;
+      releaseAll();
+    });
+    stick.addEventListener('pointercancel', function (e) {
+      if (e.pointerId !== activePointer) return;
+      releaseAll();
+    });
+    window.addEventListener('blur', releaseAll);
+  }
+})();
+</script>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
