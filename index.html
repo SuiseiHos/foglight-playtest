@@ -163,7 +163,18 @@
   if (coarse) {
     checkRotate();
     window.addEventListener('resize', checkRotate);
-    rotateEl.addEventListener('click', function () { rotateEl.style.display = 'none'; });
+    // Tap-through guard: the game's title dismisses on ANY window
+    // pointerdown, so a tap on this overlay would dismiss the title
+    // underneath before the click hides the hint — the title menu would
+    // be skipped entirely. Stop the pointerdown (and the click) here so
+    // the first tap ONLY dismisses the hint; the second tap, on the
+    // title, starts the game. Desktop is untouched: this block only
+    // runs for coarse pointers.
+    rotateEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    rotateEl.addEventListener('click', function (e) {
+      e.stopPropagation();
+      rotateEl.style.display = 'none';
+    });
   }
 
   /* Virtual joystick (touch only). Drag sets a direction; the game reads

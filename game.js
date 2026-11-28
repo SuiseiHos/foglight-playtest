@@ -15944,6 +15944,10 @@ var RING_LIFE = 0.6;
 var PUDDLE_TICK = 0.8;
 var Weapons = class {
   parent;
+  /** DESIGN-AURA.md: called on every Lantern Aura pulse (game-main wires
+   * it to the player's ring flash). Numbers are untouched — this is
+   * feedback only. */
+  onPulse = null;
   bladeMeshes = [];
   /** 'tempest' once the blades evolve — the meshes are rebuilt in that style. */
   bladeStyle = "normal";
@@ -16132,6 +16136,7 @@ var Weapons = class {
       lantern.timer = 0;
       const radius = lantern.radius * area * (lantern.evolved ? 1.6 : 1);
       this.spawnPulse(playerPos, radius, lantern.evolved);
+      this.onPulse?.();
       const damage = (lantern.damage + dmgBonus) * (lantern.evolved ? 2 : 1);
       for (const enemy of enemies2) {
         if (enemy.dead) continue;
@@ -16669,10 +16674,11 @@ function placed(geo, x, y, z, rot = [0, 0, 0], scale = [1, 1, 1]) {
   );
   return { geo, matrix };
 }
-var geoPlane = new Os(46, 40);
+var geoPlane = new Os(46, 48);
 var geoCanal = new Os(46, 3);
 var geoStreak = new Os(12, 0.35);
 var geoPalazzo = new RoundedBoxGeometry(1, 1, 1, 3, 0.08);
+var geoParapet = new RoundedBoxGeometry(1, 1, 1, 2, 0.06);
 var geoCornice = new Ji(1, 0.25, 1);
 var geoChimney = latheGeometry([
   [1e-3, 0],
@@ -16864,6 +16870,7 @@ for (const g of [
   geoCanal,
   geoStreak,
   geoPalazzo,
+  geoParapet,
   geoCornice,
   geoChimney,
   geoCypress,
@@ -16937,39 +16944,10 @@ for (const m of [
   m.userData.shared = true;
 }
 var BOUNDS = { minX: -18, maxX: 18, minZ: -11, maxZ: 11 };
-var southWall = [];
-var _fadeRay = new _i();
-var _fadeDir = new C();
-var _fadeHit = new C();
-var FADE_OPACITY = 0.12;
-var FADE_SPEED = 8;
-function updateSouthWallFade(camPos, targetPos, dt) {
-  if (southWall.length === 0) return;
-  _fadeDir.subVectors(targetPos, camPos);
-  const dist = _fadeDir.length();
-  if (dist < 1e-3) return;
-  _fadeDir.divideScalar(dist);
-  _fadeRay.set(camPos, _fadeDir);
-  let occluded = false;
-  for (const part of southWall) {
-    const hit = _fadeRay.intersectBox(part.box, _fadeHit);
-    if (hit && hit.distanceTo(camPos) < dist) {
-      occluded = true;
-      break;
-    }
-  }
-  const target = occluded ? FADE_OPACITY : 1;
-  const k = Math.min(1, dt * FADE_SPEED);
-  for (const part of southWall) {
-    part.mat.opacity += (target - part.mat.opacity) * k;
-    part.mat.depthWrite = part.mat.opacity > 0.5;
-  }
-}
 function buildArena(parent) {
-  southWall.length = 0;
   const piazza = new Se(geoPlane, matPiazza);
   piazza.rotation.x = -Math.PI / 2;
-  piazza.position.y = 0;
+  piazza.position.set(0, 0, 4);
   piazza.receiveShadow = true;
   parent.add(piazza);
   parent.add(new Se(merged([
@@ -17115,9 +17093,6 @@ function buildArena(parent) {
     [-14, -18.5, 10, 4, 5],
     [0, -18.5, 12, 4, 6],
     [14, -18.5, 10, 4, 5],
-    [-14, 14.5, 10, 4, 6],
-    [0, 14.5, 12, 4, 5],
-    [14, 14.5, 10, 4, 7],
     [-21.5, 0, 4, 12, 6],
     [-21.5, -10, 4, 6, 4],
     [-21.5, 10, 4, 6, 5],
@@ -17127,28 +17102,19 @@ function buildArena(parent) {
   const WARM_TONES = [matPalazzoWarm, matPalazzoTerra, matPalazzoCream];
   const blockPartsByTone = [[], [], []];
   blocks.forEach(([x, z, w, d, h], i) => {
-    if (z === 14.5) {
-      const mat = WARM_TONES[i % 3].clone();
-      mat.transparent = true;
-      mat.userData.shared = false;
-      const mesh = new Se(geoPalazzo, mat);
-      mesh.scale.set(w, h, d);
-      mesh.position.set(x, h / 2, z);
-      parent.add(mesh);
-      southWall.push({
-        box: new Ue(
-          new C(x - w / 2, 0, z - d / 2),
-          new C(x + w / 2, h, z + d / 2)
-        ),
-        mat
-      });
-      return;
-    }
     blockPartsByTone[i % 3].push(placed(geoPalazzo, x, h / 2, z, [0, 0, 0], [w, h, d]));
   });
   for (let t = 0; t < 3; t++) {
     parent.add(new Se(merged(blockPartsByTone[t]), WARM_TONES[t]));
   }
+  const parapet = new Se(geoParapet, matStoneLight);
+  parapet.scale.set(38, 1, 0.8);
+  parapet.position.set(0, 0.5, 14.5);
+  parent.add(parapet);
+  const parapetCap = new Se(geoCornice, matStoneLight);
+  parapetCap.scale.set(38.4, 1, 1);
+  parapetCap.position.set(0, 1.05, 14.5);
+  parent.add(parapetCap);
   parent.add(new Se(merged([
     placed(geoCornice, -14, 5 + 0.12, -18.5, [0, 0, 0], [10.6, 1, 4.6])
   ]), matStoneLight));
@@ -17179,7 +17145,7 @@ function buildArena(parent) {
   ]), matChimney));
   const cypressParts = [];
   const cypressTrunkParts = [];
-  for (const [x, z, s36] of [[-13.5, -11.8, 1.2], [-2.5, -11.8, 1]]) {
+  for (const [x, z, s36] of [[-13.5, -11.8, 1.2], [-2.5, -11.8, 1], [-19.5, 13, 1.2], [19.5, 13, 1.2]]) {
     cypressTrunkParts.push(placed(geoCypressTrunk, x, 0.25, z, [0, 0, 0], [s36, s36, s36]));
     cypressParts.push(placed(geoCypress, x, 0.5 + 1.3 * s36, z, [0, 0, 0], [s36, s36, s36]));
   }
@@ -17295,11 +17261,11 @@ function buildArena(parent) {
   parent.add(new Se(merged(sideGlassLitParts), matWindowLit));
   const lampPoleParts = [];
   const lampHeadParts = [];
-  for (const lx2 of [-15.5, 15.5]) {
-    lampPoleParts.push(placed(geoPole, lx2, 1.2, -10.5));
-    lampHeadParts.push(placed(geoLampHead, lx2, 2.5, -10.5));
+  for (const [lx2, lz] of [[-15.5, -10.5], [15.5, -10.5], [-15.5, 13.2], [15.5, 13.2]]) {
+    lampPoleParts.push(placed(geoPole, lx2, 1.2, lz));
+    lampHeadParts.push(placed(geoLampHead, lx2, 2.5, lz));
     const glow = makeGlowSprite(16757575, 2.6, 0.5);
-    glow.position.set(lx2, 2.5, -10.5);
+    glow.position.set(lx2, 2.5, lz);
     parent.add(glow);
   }
   parent.add(new Se(merged(lampPoleParts), matPole));
@@ -17340,7 +17306,7 @@ var geoLanternCage = latheGeometry([
 var geoLanternCore = new Br(0.1, 12, 10);
 var geoLanternCap = new Cr(0.06, 0.1, 12);
 var geoLanternArm = new wr(0.045, 0.045, 0.55, 8);
-var geoAuraRing = new Xo(0.94, 1, 48);
+var geoAuraRing = new Xo(0.88, 1, 48);
 var geoShieldRing = new Xo(1.05, 1.25, 48);
 var matShieldRing = new Ln({
   color: 16769658,
@@ -17360,9 +17326,11 @@ wingShape.closePath();
 var geoWing = new qo(wingShape);
 geoWing.rotateX(-Math.PI / 2);
 var matAuraRing = new Ln({
+  // DESIGN-AURA.md: the aura edge must READ — 0.09 was invisible at a
+  // glance. The ring is the basic attack's footprint on the ground.
   color: 16757575,
   transparent: true,
-  opacity: 0.09,
+  opacity: 0.18,
   side: Un
 });
 var matHalo = new Ln({
@@ -17414,6 +17382,10 @@ var Player = class {
   invulnTimer = 0;
   auraRing;
   shieldRing;
+  /** DESIGN-AURA.md: rest opacity of the aura ring (0.18, 0.22 as Solar
+   * Flare) + the pulse flash (1 on a pulse, decaying to 0 in ~0.3 s). */
+  auraBase = 0.18;
+  auraFlash = 0;
   light;
   lightBase = 62;
   // visual polish: warmer + ~25% stronger than 50, so the lantern pool reads against the darker ambient
@@ -17540,6 +17512,18 @@ var Player = class {
   setAuraRadius(radius) {
     this.auraRing.scale.setScalar(radius);
   }
+  /** DESIGN-AURA.md: called on every Lantern Aura pulse — the ring flares
+   * bright for a moment, then settles back to its rest opacity. */
+  pulseAura() {
+    this.auraFlash = 1;
+  }
+  /** Live ring opacity + radius, for the __foglight debug hook. */
+  get auraOpacity() {
+    return this.auraRing.material.opacity;
+  }
+  get auraRadius() {
+    return this.auraRing.scale.x;
+  }
   /** Secret shield: the gold ring shows while the 10 s invulnerability
    * from a collected secret lasts (DESIGN-SECRET.md). */
   setSecretShield(on2) {
@@ -17547,16 +17531,17 @@ var Player = class {
   }
   /** Solar Flare (evolved lantern): the aura ring turns white-gold and
    * brighter, and the lantern glow grows — the evolution reads on the
-   * player, not just in the pulse numbers. */
+   * player, not just in the pulse numbers. Only the rest opacity changes;
+   * update() applies it (with the pulse flash on top) every frame. */
   setSolarFlare(on2) {
     const mat = this.auraRing.material;
     if (on2) {
       mat.color.setHex(16771496);
-      mat.opacity = 0.22;
+      this.auraBase = 0.22;
       this.lightBase = 65;
     } else {
       mat.color.setHex(16757575);
-      mat.opacity = 0.09;
+      this.auraBase = 0.18;
       this.lightBase = 50;
     }
   }
@@ -17605,6 +17590,12 @@ var Player = class {
       bounds.minZ,
       bounds.maxZ
     );
+    if (speed > 0.5) {
+      const targetYaw = Math.atan2(this.vel.x, this.vel.z);
+      let d = targetYaw - this.group.rotation.y;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.group.rotation.y += d * (1 - Math.exp(-10 * dt));
+    }
     const speedNorm = bg.clamp(speed / max, 0, 1);
     this.walkPhase += dt * (3 + speedNorm * 9);
     const bob = Math.sin(this.walkPhase) * 0.05 * speedNorm;
@@ -17631,6 +17622,8 @@ var Player = class {
       this.shieldRing.rotation.z += dt * 1.2;
       this.shieldRing.material.opacity = 0.4 + 0.2 * Math.sin(this.flickerTime * 4);
     }
+    if (this.auraFlash > 0) this.auraFlash = Math.max(0, this.auraFlash - dt * 3);
+    this.auraRing.material.opacity = this.auraBase + this.auraFlash * 0.35;
     this.flickerTime += dt;
     this.light.intensity = this.lightBase * (1 + 0.07 * Math.sin(this.flickerTime * 13) + 0.05 * Math.sin(this.flickerTime * 29 + 1.7));
     if (this.invulnTimer > 0) {
@@ -17677,6 +17670,8 @@ var geoHood = latheGeometry([
 ]);
 var geoEyes = new Ji(0.24, 0.06, 0.06);
 for (const g of [geoHead2, geoEyes]) g.userData.shared = true;
+var FLASH_TIME = 0.15;
+var FLASH_COLOR = 16767400;
 var Shambler = class {
   group = new fi();
   hp;
@@ -17684,14 +17679,24 @@ var Shambler = class {
   radius = 0.55;
   lastBladeHit = -99;
   dead = false;
+  /** Seconds of hit flash left (0 = none). Read by the __foglight hook. */
+  flashTimer = 0;
   bodyParts = [];
   body;
+  /** The body's cloth, CLONED per foe (not the shared singleton): the flash
+   * writes emissive on it, and a shared material would flash every foe at
+   * once. The clone is freed by dispose() / disposeTree(). */
+  bodyMat;
   // Desynced walk phase per enemy so the pack never bobs in unison.
   walkPhase = Math.random() * Math.PI * 2;
   constructor(parent, x, z, hp2, speed) {
     this.hp = hp2;
     this.speed = speed;
-    const body = new Se(geoBody, matClothDark);
+    this.bodyMat = matClothDark.clone();
+    this.bodyMat.userData.shared = false;
+    this.bodyMat.emissive.setHex(FLASH_COLOR);
+    this.bodyMat.emissiveIntensity = 0;
+    const body = new Se(geoBody, this.bodyMat);
     body.position.y = 0;
     body.rotation.x = 0.25;
     body.castShadow = true;
@@ -17726,6 +17731,10 @@ var Shambler = class {
     this.body.rotation.x = 0.25 + Math.sin(this.walkPhase) * 0.07;
     this.group.position.y = Math.abs(Math.sin(this.walkPhase)) * 0.05;
     this.group.rotation.z = Math.sin(this.walkPhase * 0.5) * 0.045;
+    if (this.flashTimer > 0) {
+      this.flashTimer = Math.max(0, this.flashTimer - dt);
+      this.bodyMat.emissiveIntensity = this.flashTimer / FLASH_TIME;
+    }
   }
   /** Fog rule: body visible only inside the lantern light radius. */
   applyFog(distToPlayer, lightRadius) {
@@ -17735,11 +17744,16 @@ var Shambler = class {
   /** Returns true when this hit killed the Shambler. */
   takeDamage(amount) {
     this.hp -= amount;
+    this.flashTimer = FLASH_TIME;
     if (this.hp <= 0) {
       this.dead = true;
       return true;
     }
     return false;
+  }
+  /** Frees the cloned body material (called on kill / night clear). */
+  dispose() {
+    this.bodyMat.dispose();
   }
 };
 var geoStalkerBody = latheGeometry([
@@ -17772,13 +17786,21 @@ var Stalker = class {
   radius = 0.5;
   lastBladeHit = -99;
   dead = false;
+  /** Seconds of hit flash left (0 = none). Read by the __foglight hook. */
+  flashTimer = 0;
   bodyParts = [];
   body;
+  /** Cloned per foe — the hit flash writes emissive on it (see Shambler). */
+  bodyMat;
   walkPhase = Math.random() * Math.PI * 2;
   constructor(parent, x, z, hp2, speed) {
     this.hp = hp2;
     this.speed = speed;
-    const body = new Se(geoStalkerBody, matStalkerCloth);
+    this.bodyMat = matStalkerCloth.clone();
+    this.bodyMat.userData.shared = false;
+    this.bodyMat.emissive.setHex(FLASH_COLOR);
+    this.bodyMat.emissiveIntensity = 0;
+    const body = new Se(geoStalkerBody, this.bodyMat);
     body.position.y = 0;
     body.rotation.x = 0.35;
     body.castShadow = true;
@@ -17813,6 +17835,10 @@ var Stalker = class {
     this.body.rotation.x = 0.35 + Math.sin(this.walkPhase) * 0.06;
     this.group.position.y = Math.abs(Math.sin(this.walkPhase)) * 0.06;
     this.group.rotation.z = Math.sin(this.walkPhase * 0.5) * 0.05;
+    if (this.flashTimer > 0) {
+      this.flashTimer = Math.max(0, this.flashTimer - dt);
+      this.bodyMat.emissiveIntensity = this.flashTimer / FLASH_TIME;
+    }
   }
   /** Fog rule: body visible only inside the lantern light radius. */
   applyFog(distToPlayer, lightRadius) {
@@ -17822,11 +17848,16 @@ var Stalker = class {
   /** Returns true when this hit killed the Stalker. */
   takeDamage(amount) {
     this.hp -= amount;
+    this.flashTimer = FLASH_TIME;
     if (this.hp <= 0) {
       this.dead = true;
       return true;
     }
     return false;
+  }
+  /** Frees the cloned body material (called on kill / night clear). */
+  dispose() {
+    this.bodyMat.dispose();
   }
 };
 var geoBruteBody = latheGeometry([
@@ -17861,15 +17892,23 @@ var Brute = class {
   elite;
   lastBladeHit = -99;
   dead = false;
+  /** Seconds of hit flash left (0 = none). Read by the __foglight hook. */
+  flashTimer = 0;
   bodyParts = [];
   body;
+  /** Cloned per foe — the hit flash writes emissive on it (see Shambler). */
+  bodyMat;
   walkPhase = Math.random() * Math.PI * 2;
   constructor(parent, x, z, hp2, speed, elite = false) {
     this.hp = hp2;
     this.speed = speed;
     this.elite = elite;
     this.radius = elite ? 1 : 0.7;
-    const body = new Se(geoBruteBody, matBruteCloth);
+    this.bodyMat = matBruteCloth.clone();
+    this.bodyMat.userData.shared = false;
+    this.bodyMat.emissive.setHex(FLASH_COLOR);
+    this.bodyMat.emissiveIntensity = 0;
+    const body = new Se(geoBruteBody, this.bodyMat);
     body.position.y = 0;
     body.rotation.x = 0.12;
     body.castShadow = true;
@@ -17910,6 +17949,10 @@ var Brute = class {
     this.walkPhase += dt * (3 + this.speed);
     this.body.rotation.x = 0.12 + Math.sin(this.walkPhase) * 0.03;
     this.group.position.y = Math.abs(Math.sin(this.walkPhase)) * 0.04;
+    if (this.flashTimer > 0) {
+      this.flashTimer = Math.max(0, this.flashTimer - dt);
+      this.bodyMat.emissiveIntensity = this.flashTimer / FLASH_TIME;
+    }
   }
   /** Fog rule: body visible only inside the lantern light radius. */
   applyFog(distToPlayer, lightRadius) {
@@ -17919,11 +17962,16 @@ var Brute = class {
   /** Returns true when this hit killed the Brute. */
   takeDamage(amount) {
     this.hp -= amount;
+    this.flashTimer = FLASH_TIME;
     if (this.hp <= 0) {
       this.dead = true;
       return true;
     }
     return false;
+  }
+  /** Frees the cloned body material (called on kill / night clear). */
+  dispose() {
+    this.bodyMat.dispose();
   }
 };
 
@@ -19349,10 +19397,15 @@ globalThis.__foglight = {
     return secret ? { x: secret.group.position.x, z: secret.group.position.z, revealed: secret.revealed } : null;
   },
   get playerPos() {
-    return player ? { x: player.pos.x, z: player.pos.z, hp: player.hp } : null;
+    return player ? { x: player.pos.x, z: player.pos.z, hp: player.hp, yaw: player.group.rotation.y } : null;
   },
   get enemies() {
-    return enemies.map((e) => ({ x: e.group.position.x, z: e.group.position.z }));
+    return enemies.map((e) => ({ x: e.group.position.x, z: e.group.position.z, flash: e.flashTimer }));
+  },
+  /** Lantern Aura ring (DESIGN-AURA.md): live opacity + radius, so a
+   * driver can prove the ring is drawn and flashes on each pulse. */
+  get aura() {
+    return player ? { opacity: player.auraOpacity, radius: player.auraRadius } : null;
   }
 };
 function resize() {
@@ -19413,6 +19466,7 @@ function startRun(levelIndex = level) {
   player.setAuraRadius(state.lantern.radius);
   particles = new Particles(run);
   weapons = new Weapons(run);
+  weapons.onPulse = () => player?.pulseAura();
   weapons.syncBlades(state);
   gemPool = new GemPool(run);
   startNight(1);
@@ -19476,7 +19530,10 @@ function collectSecret() {
 }
 function completeNight() {
   state.score += 100;
-  for (const enemy of enemies) run.remove(enemy.group);
+  for (const enemy of enemies) {
+    run.remove(enemy.group);
+    enemy.dispose();
+  }
   enemies = [];
   for (const c of chests) run.remove(c.group);
   chests = [];
@@ -19813,6 +19870,7 @@ function buildDraftOptions() {
 }
 function removeEnemy(enemy) {
   run.remove(enemy.group);
+  enemy.dispose();
   const idx = enemies.indexOf(enemy);
   if (idx >= 0) enemies.splice(idx, 1);
 }
@@ -19954,6 +20012,7 @@ function update(dt) {
   for (const target of killed) {
     handleKill(target, target.group.position.x, target.group.position.z);
   }
+  player.setAuraRadius(state.lantern.radius * areaMult(state) * (state.lantern.evolved ? 1.6 : 1));
   const gained = gemPool.update(dt, playerPos);
   if (gained > 0) {
     audio.playSfx("gem", { rate: 0.95 + Math.random() * 0.13, minIntervalMs: 60 });
@@ -20015,7 +20074,6 @@ function update(dt) {
   const sz = shakeMag > 0 ? (Math.random() - 0.5) * shakeMag : 0;
   camera.position.set(camFocus.x + sx2, 10, camFocus.z + 14 + sz);
   camera.lookAt(camFocus.x + sx2, 1.5, camFocus.z - 1 + sz);
-  updateSouthWallFade(camera.position, playerPos, dt);
   state.hp = player.hp;
   const [bossHp2, bossMaxHp] = bossHud();
   hud.update(state, bossHp2, bossMaxHp);
