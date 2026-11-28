@@ -42,6 +42,17 @@
     font-family: Palatino, Georgia, serif; font-size: 18px; padding: 24px; cursor: pointer;
   }
 
+  /* Mute button (playtest shim only — the Remix host owns the Sound menu
+     in production; the game itself builds no volume UI). Toggles the real
+     output gain via the host onToggleMute callback remix.ts registered. */
+  #pt-mute {
+    position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 25; padding: 7px 12px; cursor: pointer;
+    font-family: Palatino, Georgia, serif; font-size: 12px; letter-spacing: 2px;
+    color: #e3c565; background: rgba(13, 10, 8, 0.65); border: 1px solid rgba(201, 162, 39, 0.55);
+    border-radius: 2px;
+  }
+
   /* Virtual joystick — coarse pointers (touch) only; hidden on desktop. */
   #pt-stick {
     position: fixed; left: calc(18px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom));
@@ -58,6 +69,7 @@
 </head>
 <body>
 <div id="pt-hint">FOGLIGHT — playtest &nbsp;·&nbsp; move with WASD or the stick &nbsp;·&nbsp; landscape recommended</div>
+<button id="pt-mute" type="button">SOUND: ON</button>
 <div id="pt-rotate">Rotate your phone to landscape<br>for the best view — tap to dismiss</div>
 <div id="pt-stick"><div id="pt-knob"></div></div>
 <div id="pt-gameover">
@@ -74,6 +86,7 @@
    production; this shim exists ONLY for this playtest page. */
 (function () {
   var playAgainCb = null;
+  var muteCb = null; // remix.ts registers its setMuted here (onToggleMute)
   var gameOverShown = false;
   var overEl = document.getElementById('pt-gameover');
   var overScoreEl = document.getElementById('pt-over-score');
@@ -91,7 +104,7 @@
   window.RemixSDK = {
     ready: function () { return Promise.resolve(GAME_INFO); },
     onPlayAgain: function (cb) { playAgainCb = cb; },
-    onToggleMute: function () {},
+    onToggleMute: function (cb) { muteCb = cb; },
     onGameInfo: function () {},
     onGameStateUpdated: function () {},
     singlePlayer: {
@@ -118,6 +131,22 @@
     // the game's own listener (startRun). No reload.
     if (playAgainCb) playAgainCb();
   });
+
+  // Mute button: flips the host mute callback remix.ts registered, which
+  // ramps the real output gain to 0 (music + sfx). Works even before the
+  // AudioContext exists — remix.ts applies the flag when audio() is made.
+  var muted = false;
+  var muteBtn = document.getElementById('pt-mute');
+  window.__ptMute = { muted: false, calls: 0 };
+  function setMuteBtn() { muteBtn.textContent = muted ? 'SOUND: OFF' : 'SOUND: ON'; }
+  muteBtn.addEventListener('click', function () {
+    muted = !muted;
+    window.__ptMute.muted = muted;
+    window.__ptMute.calls += 1;
+    if (muteCb) muteCb({ isMuted: muted });
+    setMuteBtn();
+  });
+  setMuteBtn();
 
   // Hint fades after a few seconds; it never blocks input.
   setTimeout(function () {

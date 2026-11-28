@@ -17350,6 +17350,7 @@ var matShieldRing = new Ln({
 });
 var geoHalo = new Xo(0.32, 0.5, 32);
 var geoBellowsBoard = new Ji(0.34, 0.05, 0.42);
+var geoBellowsTrim = new Ji(0.38, 0.02, 0.46);
 var wingShape = new Ki();
 wingShape.moveTo(0, 0);
 wingShape.quadraticCurveTo(0.18, 0.12, 0.38, 0.04);
@@ -17371,8 +17372,10 @@ var matHalo = new Ln({
   side: Un
 });
 var matBellowsWood = new Vr({
-  color: 4863016,
-  roughness: 0.8,
+  // DESIGN-TITLE.md §3: light warm wood, not the old dark 0x4a3428 — the
+  // boards must read against the dark cloak from the top-down camera.
+  color: 10253384,
+  roughness: 0.7,
   metalness: 0.1
 });
 for (const g of [
@@ -17391,6 +17394,7 @@ for (const g of [
   geoShieldRing,
   geoHalo,
   geoBellowsBoard,
+  geoBellowsTrim,
   geoWing
 ]) {
   g.userData.shared = true;
@@ -17504,11 +17508,17 @@ var Player = class {
     const bellowsTop = new Se(geoBellowsBoard, matBellowsWood);
     bellowsTop.position.set(0, 1.02, -0.38);
     bellowsTop.visible = false;
+    const trimTop = new Se(geoBellowsTrim, matGold);
+    trimTop.position.y = -0.035;
+    bellowsTop.add(trimTop);
     this.bellowsTop = bellowsTop;
     this.group.add(bellowsTop);
     const bellowsBottom = new Se(geoBellowsBoard, matBellowsWood);
     bellowsBottom.position.set(0, 0.88, -0.38);
     bellowsBottom.visible = false;
+    const trimBottom = new Se(geoBellowsTrim, matGold);
+    trimBottom.position.y = -0.035;
+    bellowsBottom.add(trimBottom);
     this.bellowsBottom = bellowsBottom;
     this.group.add(bellowsBottom);
     const wingL = new Se(geoWing, matGold);
@@ -19120,10 +19130,10 @@ var Draft = class {
     const mask = document.createElement("div");
     mask.innerHTML = MASK_SVG;
     mask.style.cssText = "display:flex;justify-content:center;margin-bottom:2px;";
-    const title = document.createElement("div");
-    title.textContent = "LEVEL UP";
-    title.style.cssText = `font-size:22px;font-weight:700;letter-spacing:7px;color:${GOLD_BRIGHT};`;
-    this.titleEl = title;
+    const title2 = document.createElement("div");
+    title2.textContent = "LEVEL UP";
+    title2.style.cssText = `font-size:22px;font-weight:700;letter-spacing:7px;color:${GOLD_BRIGHT};`;
+    this.titleEl = title2;
     const rule = document.createElement("div");
     rule.style.cssText = "display:flex;align-items:center;gap:10px;margin:8px auto 6px;width:180px;";
     const lineCss = `flex:1;height:0;border-top:1px solid ${GOLD_DIM};`;
@@ -19141,7 +19151,7 @@ var Draft = class {
     this.subtitleEl = subtitle;
     this.cardsEl = document.createElement("div");
     this.cardsEl.style.cssText = "display:flex;gap:12px;justify-content:center;flex-wrap:wrap;";
-    box.append(mask, title, rule, subtitle, this.cardsEl);
+    box.append(mask, title2, rule, subtitle, this.cardsEl);
     this.overlay.append(box);
     document.body.append(this.overlay);
   }
@@ -19208,6 +19218,76 @@ var Draft = class {
   }
   close() {
     this.overlay.style.display = "none";
+  }
+  destroy() {
+    this.overlay.remove();
+  }
+};
+
+// ui/title.ts
+var Title = class {
+  overlay;
+  shown = false;
+  dismissed = false;
+  constructor() {
+    this.overlay = document.createElement("div");
+    this.overlay.id = "foglight-title";
+    this.overlay.style.cssText = `position:fixed;inset:0;z-index:15;display:none;align-items:center;justify-content:center;background:rgba(8,6,4,0.72);font-family:${SERIF};color:${PARCHMENT};text-align:center;`;
+    const box = document.createElement("div");
+    box.style.cssText = "max-width:560px;padding:20px;margin:auto;";
+    const mask = document.createElement("div");
+    mask.innerHTML = MASK_SVG;
+    mask.style.cssText = "display:flex;justify-content:center;margin-bottom:10px;";
+    const name = document.createElement("div");
+    name.textContent = "FOGLIGHT";
+    name.style.cssText = `font-size:44px;font-weight:700;letter-spacing:12px;color:${GOLD_BRIGHT};text-shadow:0 2px 10px rgba(0,0,0,0.9);margin-left:12px;`;
+    const rule = document.createElement("div");
+    rule.style.cssText = "display:flex;align-items:center;gap:10px;margin:12px auto 10px;width:200px;";
+    const lineCss = `flex:1;height:0;border-top:1px solid ${GOLD_DIM};`;
+    const lineL = document.createElement("div");
+    lineL.style.cssText = lineCss;
+    const diamond = document.createElement("div");
+    diamond.textContent = "\u25C6";
+    diamond.style.cssText = `font-size:10px;color:${GOLD};`;
+    const lineR = document.createElement("div");
+    lineR.style.cssText = lineCss;
+    rule.append(lineL, diamond, lineR);
+    const subtitle = document.createElement("div");
+    subtitle.textContent = "Venice keeps its secrets behind masks and fog.";
+    subtitle.style.cssText = `font-size:15px;font-style:italic;letter-spacing:1px;color:${PARCHMENT};`;
+    const controls = document.createElement("div");
+    controls.textContent = "WASD / arrows to move \xB7 touch joystick on phone";
+    controls.style.cssText = `font-size:13px;letter-spacing:1px;color:${PARCHMENT_DIM};margin-top:16px;`;
+    const goal = document.createElement("div");
+    goal.textContent = "Collect mask shards \xB7 find the hidden secret";
+    goal.style.cssText = `font-size:13px;letter-spacing:1px;color:${PARCHMENT_DIM};margin-top:6px;`;
+    const begin = document.createElement("div");
+    begin.textContent = "CLICK OR TAP TO BEGIN";
+    begin.style.cssText = `display:inline-block;margin-top:22px;padding:11px 28px;font-size:14px;font-weight:700;letter-spacing:3px;color:${GOLD_BRIGHT};border:1px solid ${GOLD};box-shadow:inset 0 0 0 1px ${INK},inset 0 0 0 2px ${GOLD_FAINT};background:rgba(23,16,9,0.6);`;
+    box.append(mask, name, rule, subtitle, controls, goal, begin);
+    this.overlay.append(box);
+    document.body.append(this.overlay);
+  }
+  /** Shows the title; `onDismiss` fires once, on the first click / tap /
+   * key anywhere. The dismissing keydown still reaches the game's Input
+   * (a separate listener), so a first WASD press both begins and moves. */
+  show(onDismiss) {
+    if (this.shown) return;
+    this.shown = true;
+    this.overlay.style.display = "flex";
+    const dismiss = () => {
+      if (this.dismissed) return;
+      this.dismissed = true;
+      window.removeEventListener("pointerdown", dismiss);
+      window.removeEventListener("keydown", dismiss);
+      this.overlay.style.display = "none";
+      onDismiss();
+    };
+    window.addEventListener("pointerdown", dismiss);
+    window.addEventListener("keydown", dismiss);
+  }
+  get visible() {
+    return this.shown && !this.dismissed;
   }
   destroy() {
     this.overlay.remove();
@@ -19292,6 +19372,9 @@ var level = 1;
 var input = new Input();
 var hud = new Hud();
 var draft = new Draft();
+var title = new Title();
+var titleShown = false;
+var titleUp = false;
 var state = createState();
 var player = null;
 var weapons = null;
@@ -19312,6 +19395,7 @@ function startRun(levelIndex = level) {
   level = levelIndex;
   disposeTree(run);
   draft.close();
+  titleUp = !titleShown;
   state = createState();
   enemies = [];
   boss = null;
@@ -19334,7 +19418,16 @@ function startRun(levelIndex = level) {
   startNight(1);
   hud.reset();
   hud.update(state, null, BOSS_MAX_HP);
-  running = true;
+  if (titleUp) {
+    titleShown = true;
+    title.show(() => {
+      titleUp = false;
+      hud.showToast(secretToastText(1));
+      running = true;
+    });
+  } else {
+    running = true;
+  }
   audio.startMusic();
 }
 function startNight(night) {
@@ -19350,13 +19443,14 @@ function startNight(night) {
   spawnSecret();
   audio.playSfx("bell");
 }
+function secretToastText(night) {
+  return night === 1 ? "A secret hides in the fog each night \u2014 find its golden glint." : "A secret stirs somewhere in the fog \u2014 find its golden glint.";
+}
 function spawnSecret() {
   if (secret) run.remove(secret.group);
   const pos = pickSecretPosition(player?.pos.x ?? 0, player?.pos.z ?? 0, BOUNDS);
   secret = new Secret(run, pos.x, pos.z);
-  hud.showToast(
-    state.night === 1 ? "A secret hides in the fog each night \u2014 find its golden glint." : "A secret stirs somewhere in the fog \u2014 find its golden glint."
-  );
+  if (!titleUp) hud.showToast(secretToastText(state.night));
 }
 function collectSecret() {
   if (!secret || !player) return;
@@ -19664,7 +19758,7 @@ function buildDraftOptions() {
     pool.push({
       id: "bellows",
       title: "Bellows",
-      desc: "All weapons recharge 8% faster",
+      desc: "Attack speed +8% \u2014 all weapons recharge faster",
       levelText: state.bellowsLevel === 0 ? "New buff" : `Lv ${state.bellowsLevel} \u2192 ${state.bellowsLevel + 1} (max 5)`,
       apply: () => {
         state.bellowsLevel += 1;
