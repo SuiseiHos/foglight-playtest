@@ -16967,6 +16967,7 @@ var BOUNDS = {
   minZ: -13,
   maxZ: 13
 };
+var WELL_COLLIDER = { x: -15.5, z: -5.5, r: 1.6 };
 var CANAL_Z = 15.8;
 function buildVenetianFloorTexture() {
   const size = 1024;
@@ -17098,8 +17099,8 @@ function buildArena(parent) {
     finial.position.set(px2 - 0.05, 3.34, pz + 0.07);
     group.add(finial);
   }
-  const wx2 = -15.5;
-  const wz = -5.5;
+  const wx2 = WELL_COLLIDER.x;
+  const wz = WELL_COLLIDER.z;
   addCyl(stoneLight, 1.35, 1.45, 0.18, 16, wx2, 0.09, wz);
   addCyl(stoneLight, 0.92, 0.86, 0.95, 12, wx2, 0.65, wz);
   addCyl(stoneDark, 0.74, 0.74, 0.98, 12, wx2, 0.66, wz);
@@ -17110,16 +17111,6 @@ function buildArena(parent) {
   const wellMask = new Se(geoWellMask, matMaskPorcelain);
   wellMask.position.set(wx2, 0.68, wz + 0.91);
   group.add(wellMask);
-  const bz = CANAL_Z + 2.4;
-  for (let i = -3; i <= 3; i++) {
-    const bx2 = i * 1.15;
-    const arch = Math.cos(i / 3 * (Math.PI / 2)) * 1.25;
-    addBox(stoneLight, 1.25, 0.5, 4.4, bx2, 0.35 + arch, bz);
-    for (const side of [-2.05, 2.05]) {
-      addBox(stoneLight, 0.45, 0.95, 0.35, bx2, 1 + arch, bz + side);
-      addBox(goldAccent, 1.25, 0.12, 0.46, bx2, 1.52 + arch, bz + side);
-    }
-  }
   const palazzi = [
     { x: -17.5, z: -17.5, w: 9.5, h: 11, d: 6, tone: "warm" },
     { x: -6.5, z: -18.5, w: 11, h: 13.5, d: 6.5, tone: "terra" },
@@ -17907,6 +17898,7 @@ var Shambler = class extends Enemy {
       const eye = new Se(geoEyeSocket, matEyeSocket);
       eye.position.set(ex2, 1.47, 0.415);
       this.group.add(eye);
+      this.fogHideMeshes.push(eye);
     }
     this.group.scale.setScalar(this.baseScale);
   }
@@ -17931,6 +17923,7 @@ var Stalker = class extends Enemy {
       const eye = new Se(geoEyeSocket, matEyeSocket);
       eye.position.set(ex2, 1.47, 0.415);
       this.group.add(eye);
+      this.fogHideMeshes.push(eye);
     }
     for (const side of [-1, 1]) {
       const horn = new Se(geoJesterHorn, bodyMat);
@@ -18002,6 +17995,7 @@ var Brute = class extends Enemy {
         const eye = new Se(geoEyeSocket, matEyesRed);
         eye.position.set(ex2, 0.06, 0.255);
         headGroup.add(eye);
+        this.fogHideMeshes.push(eye);
       }
       const sword = new fi();
       const blade = new Se(geoSwordBlade, matGold);
@@ -18038,6 +18032,7 @@ var Brute = class extends Enemy {
         const eye = new Se(geoEyeSocket, matEyeSocket);
         eye.position.set(ex2, 1.47, 0.415);
         this.group.add(eye);
+        this.fogHideMeshes.push(eye);
       }
     }
     this.group.scale.setScalar(this.baseScale);
@@ -21407,6 +21402,18 @@ function update(dt) {
     }
   }
   player.update(dt, input, BOUNDS, state.speedMult);
+  {
+    const wdx = player.pos.x - WELL_COLLIDER.x;
+    const wdz = player.pos.z - WELL_COLLIDER.z;
+    const wDist = Math.hypot(wdx, wdz);
+    const wMin = WELL_COLLIDER.r + 0.45;
+    if (wDist < wMin) {
+      const nx2 = wDist > 1e-3 ? wdx / wDist : 1;
+      const nz = wDist > 1e-3 ? wdz / wDist : 0;
+      player.pos.x = WELL_COLLIDER.x + nx2 * wMin;
+      player.pos.z = WELL_COLLIDER.z + nz * wMin;
+    }
+  }
   if (state.secretInvuln > 0) {
     state.secretInvuln = Math.max(0, state.secretInvuln - dt);
     if (state.secretInvuln <= 0) player.setSecretShield(false);
