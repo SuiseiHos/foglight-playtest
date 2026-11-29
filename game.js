@@ -16967,8 +16967,23 @@ var BOUNDS = {
   minZ: -13,
   maxZ: 13
 };
-var WELL_COLLIDER = { x: -15.5, z: -5.5, r: 1.6 };
 var CANAL_Z = 15.8;
+var WELL_COLLIDER = { x: -15.5, z: -5.5, r: 1.6 };
+var LAMP_POSTS = [
+  { x: -16, z: CANAL_Z - 0.5, lit: true },
+  { x: -5.4, z: CANAL_Z - 0.5, lit: true },
+  { x: 5.4, z: CANAL_Z - 0.5, lit: true },
+  { x: 16, z: CANAL_Z - 0.5, lit: true },
+  { x: -18, z: -11.5, lit: true },
+  { x: -5.5, z: -12, lit: false },
+  { x: 6.5, z: -12, lit: true },
+  { x: 18, z: -11.5, lit: false },
+  { x: -20.5, z: -2.5, lit: true },
+  { x: 20.5, z: -2.5, lit: false },
+  { x: -20.5, z: 7, lit: false },
+  { x: 20.5, z: 7, lit: true }
+];
+var LAMP_COLLIDERS = LAMP_POSTS.filter((p) => p.x >= BOUNDS.minX && p.x <= BOUNDS.maxX && p.z >= BOUNDS.minZ && p.z <= BOUNDS.maxZ).map((p) => ({ x: p.x, z: p.z, r: 0.3 }));
 function buildVenetianFloorTexture() {
   const size = 1024;
   const canvas = document.createElement("canvas");
@@ -17249,21 +17264,7 @@ function buildArena(parent) {
   pushMerged(group, goldAccent, matGold);
   buildVenetianGondola(group, -10.2, CANAL_Z + 1.75, 0.08, 0);
   buildVenetianGondola(group, 10.6, CANAL_Z + 1.9, Math.PI - 0.1, 2.3);
-  const posts = [
-    { x: -16, z: CANAL_Z - 0.5, lit: true },
-    { x: -5.4, z: CANAL_Z - 0.5, lit: true },
-    { x: 5.4, z: CANAL_Z - 0.5, lit: true },
-    { x: 16, z: CANAL_Z - 0.5, lit: true },
-    { x: -18, z: -11.5, lit: true },
-    { x: -5.5, z: -12, lit: false },
-    { x: 6.5, z: -12, lit: true },
-    { x: 18, z: -11.5, lit: false },
-    { x: -20.5, z: -2.5, lit: true },
-    { x: 20.5, z: -2.5, lit: false },
-    { x: -20.5, z: 7, lit: false },
-    { x: 20.5, z: 7, lit: true }
-  ];
-  for (const p of posts) {
+  for (const p of LAMP_POSTS) {
     const post = new Se(geoPost, matBrass);
     post.position.set(p.x, 0, p.z);
     post.castShadow = true;
@@ -21662,6 +21663,18 @@ function update(dt) {
       const nz = wDist > 1e-3 ? wdz / wDist : 0;
       player.pos.x = WELL_COLLIDER.x + nx2 * wMin;
       player.pos.z = WELL_COLLIDER.z + nz * wMin;
+    }
+  }
+  for (const lamp of LAMP_COLLIDERS) {
+    const ldx = player.pos.x - lamp.x;
+    const ldz = player.pos.z - lamp.z;
+    const lDist = Math.hypot(ldx, ldz);
+    const lMin = lamp.r + 0.45;
+    if (lDist < lMin) {
+      const nx2 = lDist > 1e-3 ? ldx / lDist : 1;
+      const nz = lDist > 1e-3 ? ldz / lDist : 0;
+      player.pos.x = lamp.x + nx2 * lMin;
+      player.pos.z = lamp.z + nz * lMin;
     }
   }
   if (state.secretInvuln > 0) {
