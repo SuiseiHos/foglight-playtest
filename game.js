@@ -16672,7 +16672,7 @@ var SFX_FILES = {
   defeat: "assets/audio/defeat.ogg",
   whisper: "assets/audio/whisper.ogg"
 };
-var MUSIC_FILE = "assets/audio/ambient-night.ogg";
+var MUSIC_FILE = "assets/audio/ambient-night-v2.ogg";
 var MUSIC_GAIN = 0.22;
 var AudioEngine = class {
   sound = null;
