@@ -17206,79 +17206,219 @@ function buildArena(parent) {
   parent.add(group);
 }
 
+// objects/remy-model.ts
+function buildRemyModel() {
+  const root = new fi();
+  const limeGreenMat = new Vr({
+    color: 7798531,
+    emissive: 2249984,
+    emissiveIntensity: 0.22,
+    roughness: 0.35,
+    metalness: 0.05
+  });
+  const darkOutlineMat = new Ln({
+    color: 593168,
+    side: Je
+  });
+  const maskWhiteMat = new Vr({
+    color: 16317180,
+    roughness: 0.25,
+    metalness: 0.05
+  });
+  const blackFeatureMat = new Ln({ color: 592912 });
+  const cloakTealMat = new Vr({
+    color: 730410,
+    roughness: 0.68,
+    metalness: 0.1
+  });
+  const goldTrimMat = new Vr({
+    color: 15120476,
+    emissive: 9067024,
+    emissiveIntensity: 0.25,
+    roughness: 0.32,
+    metalness: 0.78
+  });
+  const bootGeo = new Ji(0.24, 0.26, 0.36);
+  const leftBoot = new Se(bootGeo, cloakTealMat);
+  leftBoot.position.set(-0.2, 0.13, 0.03);
+  leftBoot.castShadow = true;
+  root.add(leftBoot);
+  const rightBoot = new Se(bootGeo, cloakTealMat);
+  rightBoot.position.set(0.2, 0.13, 0.03);
+  rightBoot.castShadow = true;
+  root.add(rightBoot);
+  const bodyGroup = new fi();
+  bodyGroup.position.y = 0.22;
+  root.add(bodyGroup);
+  const tunic = new Se(new wr(0.32, 0.44, 1.15, 16), cloakTealMat);
+  tunic.position.y = 0.58;
+  tunic.castShadow = true;
+  bodyGroup.add(tunic);
+  const placket = new Se(new Ji(0.14, 1.05, 0.04), goldTrimMat);
+  placket.position.set(0, 0.56, 0.37);
+  placket.rotation.x = -0.1;
+  bodyGroup.add(placket);
+  for (let b = 0; b < 5; b++) {
+    const btn = new Se(new Br(0.028, 8, 8), goldTrimMat);
+    btn.position.set(0, 0.94 - b * 0.17, 0.39 + b * 0.017);
+    bodyGroup.add(btn);
+  }
+  const capeGeo = new wr(
+    0.38,
+    0.68,
+    1.22,
+    32,
+    1,
+    true,
+    0.36,
+    Math.PI * 2 - 0.72
+  );
+  const cPos = capeGeo.attributes.position;
+  for (let i = 0; i < cPos.count; i++) {
+    const y = cPos.getY(i);
+    const z = cPos.getZ(i);
+    if (y < 0 && z < 0) {
+      cPos.setZ(i, z * 1.24);
+    }
+  }
+  capeGeo.computeVertexNormals();
+  const capeMesh = new Se(capeGeo, matRemyCapeFiligree);
+  capeMesh.position.y = 0.61;
+  capeMesh.castShadow = true;
+  capeMesh.receiveShadow = true;
+  bodyGroup.add(capeMesh);
+  const capeInnerMat = new Vr({
+    color: 464923,
+    side: Je,
+    roughness: 0.8
+  });
+  const capeInner = new Se(capeGeo, capeInnerMat);
+  capeInner.position.copy(capeMesh.position);
+  bodyGroup.add(capeInner);
+  const collar = new Se(new Zo(0.38, 0.065, 10, 24), cloakTealMat);
+  collar.rotation.x = Math.PI * 0.46;
+  collar.position.set(0, 1.18, -0.02);
+  bodyGroup.add(collar);
+  const collarGoldRim = new Se(new Zo(0.42, 0.018, 8, 24), goldTrimMat);
+  collarGoldRim.rotation.x = Math.PI * 0.46;
+  collarGoldRim.position.set(0, 1.15, -0.02);
+  bodyGroup.add(collarGoldRim);
+  const hoodGeo = new Br(0.38, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.65);
+  const hood = new Se(hoodGeo, cloakTealMat);
+  hood.scale.set(1.05, 0.85, 1.15);
+  hood.rotation.x = -0.65;
+  hood.position.set(0, 1.08, -0.26);
+  hood.castShadow = true;
+  bodyGroup.add(hood);
+  const headGroup = new fi();
+  headGroup.position.set(0, 1.32, 0.02);
+  bodyGroup.add(headGroup);
+  const headShape = new Ki();
+  headShape.moveTo(-0.56, 0.96);
+  headShape.lineTo(-0.22, 0.96);
+  headShape.lineTo(-0.22, 0.56);
+  headShape.lineTo(0.22, 0.56);
+  headShape.lineTo(0.22, 0.96);
+  headShape.lineTo(0.56, 0.96);
+  headShape.lineTo(0.56, 0.22);
+  headShape.lineTo(0, -0.06);
+  headShape.lineTo(-0.56, 0.22);
+  headShape.closePath();
+  const headDepth = 0.56;
+  const headExtrudeGeo = new Go(headShape, {
+    depth: headDepth,
+    bevelEnabled: true,
+    bevelSize: 0.025,
+    bevelThickness: 0.025,
+    bevelSegments: 2
+  });
+  headExtrudeGeo.translate(0, 0, -headDepth / 2);
+  const headMesh = new Se(headExtrudeGeo, limeGreenMat);
+  headMesh.castShadow = true;
+  headGroup.add(headMesh);
+  const headOutline = new Se(headExtrudeGeo, darkOutlineMat);
+  headOutline.scale.set(1.055, 1.045, 1.07);
+  headGroup.add(headOutline);
+  const maskShape = new Ki();
+  maskShape.moveTo(-0.58, 0.56);
+  maskShape.lineTo(0.58, 0.56);
+  maskShape.lineTo(0.58, 0.34);
+  maskShape.quadraticCurveTo(0.32, 0.22, 0.06, 0.34);
+  maskShape.lineTo(-0.06, 0.34);
+  maskShape.quadraticCurveTo(-0.32, 0.22, -0.58, 0.34);
+  maskShape.closePath();
+  const leftEyeHole = new $i();
+  leftEyeHole.moveTo(-0.42, 0.48);
+  leftEyeHole.lineTo(-0.16, 0.48);
+  leftEyeHole.lineTo(-0.16, 0.36);
+  leftEyeHole.lineTo(-0.42, 0.36);
+  leftEyeHole.closePath();
+  maskShape.holes.push(leftEyeHole);
+  const rightEyeHole = new $i();
+  rightEyeHole.moveTo(0.16, 0.48);
+  rightEyeHole.lineTo(0.42, 0.48);
+  rightEyeHole.lineTo(0.42, 0.36);
+  rightEyeHole.lineTo(0.16, 0.36);
+  rightEyeHole.closePath();
+  maskShape.holes.push(rightEyeHole);
+  const maskGeo = new Go(maskShape, {
+    depth: 0.06,
+    bevelEnabled: true,
+    bevelSize: 0.01,
+    bevelThickness: 0.01
+  });
+  const maskMesh = new Se(maskGeo, maskWhiteMat);
+  maskMesh.position.set(0, 0, headDepth / 2 + 0.015);
+  headGroup.add(maskMesh);
+  const eyeBacking = new Se(new Os(0.92, 0.22), blackFeatureMat);
+  eyeBacking.position.set(0, 0.42, headDepth / 2 + 0.022);
+  headGroup.add(eyeBacking);
+  const mouthMesh = new Se(new Ji(0.32, 0.032, 0.02), blackFeatureMat);
+  mouthMesh.position.set(0, 0.16, headDepth / 2 + 0.025);
+  headGroup.add(mouthMesh);
+  const lanternPivot = new fi();
+  lanternPivot.position.set(-0.56, 0.72, 0.16);
+  bodyGroup.add(lanternPivot);
+  const sleeve = new Se(new wr(0.11, 0.14, 0.42, 10), cloakTealMat);
+  sleeve.position.y = -0.15;
+  sleeve.rotation.z = -0.15;
+  lanternPivot.add(sleeve);
+  const cuff = new Se(new wr(0.145, 0.145, 0.06, 10), goldTrimMat);
+  cuff.position.set(-0.03, -0.34, 0);
+  cuff.rotation.z = -0.15;
+  lanternPivot.add(cuff);
+  const lanternObj = new fi();
+  lanternObj.position.set(-0.05, -0.45, 0.06);
+  lanternPivot.add(lanternObj);
+  const handle = new Se(new Zo(0.11, 0.016, 8, 16, Math.PI), goldTrimMat);
+  handle.position.y = 0.02;
+  lanternObj.add(handle);
+  const lCap = new Se(new Cr(0.17, 0.12, 6), goldTrimMat);
+  lCap.position.y = -0.05;
+  lanternObj.add(lCap);
+  const lBase = new Se(new wr(0.15, 0.17, 0.07, 6), goldTrimMat);
+  lBase.position.y = -0.42;
+  lanternObj.add(lBase);
+  const lanternGlowMat = new Vr({
+    color: 16774064,
+    emissive: 16754470,
+    emissiveIntensity: 2.2,
+    roughness: 0.15
+  });
+  const lCore = new Se(new wr(0.12, 0.11, 0.32, 6), lanternGlowMat);
+  lCore.position.y = -0.24;
+  lanternObj.add(lCore);
+  for (let s36 = 0; s36 < 4; s36++) {
+    const ang = s36 * Math.PI / 2 + Math.PI / 4;
+    const strut = new Se(new wr(0.012, 0.012, 0.34, 6), goldTrimMat);
+    strut.position.set(Math.cos(ang) * 0.12, -0.24, Math.sin(ang) * 0.12);
+    lanternObj.add(strut);
+  }
+  root.scale.setScalar(0.8);
+  return { root, body: bodyGroup, head: headGroup, lanternArm: lanternPivot };
+}
+
 // objects/player.ts
-var remyHeadShape = new Ki();
-remyHeadShape.moveTo(-0.34, 0.36);
-remyHeadShape.lineTo(-0.14, 0.36);
-remyHeadShape.lineTo(-0.14, 0.14);
-remyHeadShape.lineTo(0.14, 0.14);
-remyHeadShape.lineTo(0.14, 0.36);
-remyHeadShape.lineTo(0.34, 0.36);
-remyHeadShape.lineTo(0.34, -0.14);
-remyHeadShape.lineTo(0, -0.32);
-remyHeadShape.lineTo(-0.34, -0.14);
-remyHeadShape.closePath();
-var geoRemyHead = new Go(remyHeadShape, {
-  depth: 0.34,
-  bevelEnabled: true,
-  bevelThickness: 0.02,
-  bevelSize: 0.02,
-  bevelSegments: 2
-});
-geoRemyHead.center();
-var geoRemyHeadOutline = new Go(remyHeadShape, {
-  depth: 0.36,
-  bevelEnabled: true,
-  bevelThickness: 0.03,
-  bevelSize: 0.045,
-  bevelSegments: 1
-});
-geoRemyHeadOutline.center();
-var dominoShape = new Ki();
-dominoShape.moveTo(-0.35, 0.12);
-dominoShape.lineTo(0.35, 0.12);
-dominoShape.lineTo(0.35, -0.04);
-dominoShape.quadraticCurveTo(0.18, -0.13, 0, -0.03);
-dominoShape.quadraticCurveTo(-0.18, -0.13, -0.35, -0.04);
-dominoShape.closePath();
-var geoDominoMask = new Go(dominoShape, {
-  depth: 0.05,
-  bevelEnabled: true,
-  bevelThickness: 0.015,
-  bevelSize: 0.015,
-  bevelSegments: 2
-});
-geoDominoMask.center();
-var geoRectEye = new Ji(0.12, 0.075, 0.03);
-var geoMouthLine = new Ji(0.16, 0.024, 0.02);
-var geoCloak = latheGeometry([
-  [1e-3, 0],
-  [0.54, 0],
-  [0.62, 0.06],
-  [0.58, 0.25],
-  [0.5, 0.55],
-  [0.42, 0.88],
-  [0.34, 1.15],
-  [0.28, 1.3],
-  [1e-3, 1.35]
-]);
-var geoCloakHem = new Zo(0.57, 0.025, 8, 28);
-var geoBackMantle = new wr(0.36, 0.56, 1.15, 18, 1, true, Math.PI * 0.62, Math.PI * 0.76);
-var geoHoodCollar = new Zo(0.34, 0.085, 10, 22, Math.PI * 1.35);
-var geoButton = new Br(0.026, 8, 6);
-var geoFrontTrim = new Ji(0.025, 1.15, 0.04);
-var geoLanternCage = latheGeometry([
-  [1e-3, 0],
-  [0.11, 0],
-  [0.15, 0.04],
-  [0.16, 0.14],
-  [0.14, 0.24],
-  [0.09, 0.3],
-  [1e-3, 0.34]
-], 6);
-var geoLanternCore = new wr(0.09, 0.08, 0.18, 6);
-var geoLanternCap = new Cr(0.16, 0.11, 6);
-var geoLanternArm = new wr(0.05, 0.05, 0.55, 8);
 var geoAuraRing = new Xo(0.88, 1, 48);
 var geoShieldRing = new Xo(1.05, 1.25, 48);
 var matShieldRing = new Ln({
@@ -17316,21 +17456,6 @@ var matBellowsWood = new Vr({
   metalness: 0.1
 });
 for (const g of [
-  geoRemyHead,
-  geoRemyHeadOutline,
-  geoDominoMask,
-  geoRectEye,
-  geoMouthLine,
-  geoCloak,
-  geoCloakHem,
-  geoBackMantle,
-  geoHoodCollar,
-  geoButton,
-  geoFrontTrim,
-  geoLanternCage,
-  geoLanternCore,
-  geoLanternCap,
-  geoLanternArm,
   geoAuraRing,
   geoShieldRing,
   geoHalo,
@@ -17366,75 +17491,18 @@ var Player = class {
   wingL;
   wingR;
   bellowsLevel = 0;
-  cloak;
+  bodyGroup;
   headGroup;
   lanternArm;
   walkPhase = 0;
   constructor(parent) {
-    const cloak = new Se(geoCloak, matRemyTeal);
-    cloak.position.y = 0;
-    cloak.castShadow = true;
-    this.cloak = cloak;
-    this.group.add(cloak);
-    const hem = new Se(geoCloakHem, matGold);
-    hem.rotation.x = Math.PI / 2;
-    hem.position.y = 0.08;
-    cloak.add(hem);
-    const backMantle = new Se(geoBackMantle, matRemyCapeFiligree);
-    backMantle.position.set(0, 0.65, -0.015);
-    cloak.add(backMantle);
-    for (const tx2 of [-0.09, 0.09]) {
-      const trim = new Se(geoFrontTrim, matGold);
-      trim.position.set(tx2, 0.65, 0.43);
-      trim.rotation.x = -0.18;
-      cloak.add(trim);
-    }
-    for (let b = 0; b < 5; b++) {
-      const btn = new Se(geoButton, matGold);
-      btn.position.set(0, 0.42 + b * 0.16, 0.46 - b * 0.025);
-      cloak.add(btn);
-    }
-    const collar = new Se(geoHoodCollar, matHoodDark);
-    collar.rotation.x = Math.PI / 2 + 0.15;
-    collar.rotation.z = -Math.PI * 0.175;
-    collar.position.set(0, 1.28, -0.04);
-    cloak.add(collar);
-    const headGroup = new fi();
-    headGroup.position.set(0, 1.66, 0.02);
-    this.headGroup = headGroup;
-    this.group.add(headGroup);
-    const headOutline = new Se(geoRemyHeadOutline, matOutlineBlack);
-    headOutline.position.z = -0.01;
-    headGroup.add(headOutline);
-    const headMesh = new Se(geoRemyHead, matRemyLime);
-    headGroup.add(headMesh);
-    const domino = new Se(geoDominoMask, matMaskPorcelain);
-    domino.position.set(0, 0.04, 0.19);
-    headGroup.add(domino);
-    for (const ex2 of [-0.15, 0.15]) {
-      const eye = new Se(geoRectEye, matEyeSocket);
-      eye.position.set(ex2, 0.05, 0.225);
-      headGroup.add(eye);
-    }
-    const mouth = new Se(geoMouthLine, matEyeSocket);
-    mouth.position.set(0, -0.14, 0.185);
-    headGroup.add(mouth);
-    const arm = new Se(geoLanternArm, matRemyTeal);
-    arm.position.set(0.62, 1.02, 0.1);
-    arm.rotation.z = -0.45;
-    this.lanternArm = arm;
-    this.group.add(arm);
-    const cage = new Se(geoLanternCage, matGold);
-    cage.position.set(0.78, 0.72, 0.12);
-    this.group.add(cage);
-    const core = new Se(geoLanternCore, matLanternCore);
-    core.position.set(0.78, 0.87, 0.12);
-    this.group.add(core);
-    const cap = new Se(geoLanternCap, matGold);
-    cap.position.set(0.78, 1.09, 0.12);
-    this.group.add(cap);
+    const model = buildRemyModel();
+    this.group.add(model.root);
+    this.bodyGroup = model.body;
+    this.headGroup = model.head;
+    this.lanternArm = model.lanternArm;
     const glow = makeGlowSprite(16757575, 2.5, 0.55);
-    glow.position.set(0.78, 0.88, 0.12);
+    glow.position.set(-0.49, 0.2, 0.18);
     this.group.add(glow);
     this.light = new dl(16752174, 62, 16, 2);
     this.light.position.set(0.78, 1.35, 0.12);
@@ -17565,12 +17633,11 @@ var Player = class {
     this.walkPhase += dt * (3 + speedNorm * 9);
     const bob = Math.sin(this.walkPhase) * 0.05 * speedNorm;
     const breathe = Math.sin(this.flickerTime * 1.6) * 0.012;
-    this.cloak.position.y = bob + breathe;
-    this.cloak.scale.y = 1 + Math.sin(this.walkPhase) * 0.02 * speedNorm;
-    this.headGroup.position.y = 1.66 + bob * 1.15 + breathe;
+    this.bodyGroup.position.y = 0.22 + bob + breathe;
+    this.headGroup.position.y = 1.32 + bob * 0.15 + breathe;
     this.group.rotation.x = bg.clamp(this.vel.z * 0.012, -0.08, 0.08);
     this.group.rotation.z = bg.clamp(-this.vel.x * 0.012, -0.08, 0.08);
-    this.lanternArm.rotation.z = -0.45 + Math.sin(this.walkPhase) * 0.07 * speedNorm;
+    this.lanternArm.rotation.z = Math.sin(this.walkPhase) * 0.07 * speedNorm;
     if (this.bellowsLevel > 0) {
       const pump = (Math.sin(this.flickerTime * 3) + 1) / 2;
       const amp = 0.03 + 0.02 * this.bellowsLevel;
@@ -18027,7 +18094,7 @@ var geoEyeSocket2 = new Br(0.06, 8, 6);
 var geoSkullCrack = new Ji(0.02, 0.26, 0.025);
 var geoStaff = new wr(0.04, 0.045, 2.35, 10);
 var geoOarBlade = new Ji(0.22, 0.65, 0.04);
-var geoLanternCage2 = latheGeometry([
+var geoLanternCage = latheGeometry([
   [1e-3, 0],
   [0.14, 0],
   [0.19, 0.05],
@@ -18036,7 +18103,7 @@ var geoLanternCage2 = latheGeometry([
   [0.1, 0.38],
   [1e-3, 0.42]
 ], 6);
-var geoLanternCore2 = new wr(0.11, 0.1, 0.22, 6);
+var geoLanternCore = new wr(0.11, 0.1, 0.22, 6);
 var geoOrb = new Or(0.22, 1);
 var geoOrbRing = new Zo(0.28, 0.025, 6, 16);
 var geoDangerDisc = new Do(1.85, 32);
@@ -18058,8 +18125,8 @@ for (const g of [
   geoSkullCrack,
   geoStaff,
   geoOarBlade,
-  geoLanternCage2,
-  geoLanternCore2,
+  geoLanternCage,
+  geoLanternCore,
   geoOrb,
   geoOrbRing,
   geoDangerDisc,
@@ -18444,10 +18511,10 @@ var Ferryman = class extends Boss {
     pole.scale.set(0.7, 0.85, 0.7);
     pole.position.set(0.68, 1, 0.25);
     this.group.add(pole);
-    const cage = new Se(geoLanternCage2, matWoodDark);
+    const cage = new Se(geoLanternCage, matWoodDark);
     cage.position.set(0.68, 1.55, 0.25);
     this.group.add(cage);
-    const core = new Se(geoLanternCore2, matGhostLantern);
+    const core = new Se(geoLanternCore, matGhostLantern);
     core.position.set(0.68, 1.74, 0.25);
     this.group.add(core);
     const glow = makeGlowSprite(3006640, 3, 0.65);
