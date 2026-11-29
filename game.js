@@ -16181,10 +16181,11 @@ var Weapons = class {
             if (enemy.takeDamage(damage)) killed.push(enemy);
           }
         }
-        if (boss2 && !boss2.dead) {
+        if (boss2 && !boss2.dead && time - boss2.lastBladeHit >= 0.4) {
           const dx2 = boss2.group.position.x - bx2;
           const dz = boss2.group.position.z - bz;
           if (dx2 * dx2 + dz * dz < 1.2 * 1.2) {
+            boss2.lastBladeHit = time;
             if (boss2.takeDamage(damage)) killed.push(boss2);
           }
         }
@@ -18042,6 +18043,10 @@ var Ferryman = class {
   speed;
   radius = 1.1;
   dead = false;
+  /** Game time of the last Orbiting Blades hit — bosses share the enemies'
+   * 0.4 s blade-hit immunity (see weapons.ts); without it a blade in
+   * contact deals full damage every frame. */
+  lastBladeHit = -99;
   /** True for exactly one frame when the sweep lands. Read it, then it clears. */
   sweepLanded = false;
   sweepTimer = 2.5;
@@ -18246,6 +18251,10 @@ var MaskedDoge = class {
   speed;
   radius = 1.2;
   dead = false;
+  /** Game time of the last Orbiting Blades hit — bosses share the enemies'
+   * 0.4 s blade-hit immunity (see weapons.ts); without it a blade in
+   * contact deals full damage every frame. */
+  lastBladeHit = -99;
   /** True for exactly one frame when a sweep lands. Read it, then it clears. */
   sweepLanded = false;
   sweepTimer = 2.5;
@@ -18351,6 +18360,10 @@ var ShadowDoge = class {
   speed;
   radius = 1.2;
   dead = false;
+  /** Game time of the last Orbiting Blades hit — bosses share the enemies'
+   * 0.4 s blade-hit immunity (see weapons.ts); without it a blade in
+   * contact deals full damage every frame. */
+  lastBladeHit = -99;
   /** True for exactly one frame when a sweep lands. Read it, then it clears. */
   sweepLanded = false;
   sweepTimer = 2.5;
