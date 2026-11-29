@@ -20889,14 +20889,13 @@ function endRun(score, victory = false, cause) {
   audio.stopMusic();
   summary.open(
     state,
-    () => startRun(level),
+    () => remix.gameOver(score),
     {
       victory,
       kills: state.kills,
       cause
     }
   );
-  remix.gameOver(score);
 }
 function spawnBoss() {
   if (!player || state.bossSpawned) return;
