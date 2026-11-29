@@ -15475,6 +15475,7 @@ function createState() {
     bossKilled: false,
     victory: false,
     endless: false,
+    emberTimer: 0,
     secretInvuln: 0,
     secretsFound: 0,
     lantern: { level: 1, radius: 3, damage: 1, cooldown: 0.9, timer: 0, evolved: false },
@@ -15939,6 +15940,9 @@ function damageBonus(state2) {
 function cdrMult(state2) {
   return Math.max(0.6, 1 - 0.08 * state2.bellowsLevel);
 }
+function emberMult(state2) {
+  return state2.emberTimer > 0 ? 1.5 : 1;
+}
 var MAX_PUDDLES = 10;
 var RING_LIFE = 0.6;
 var PUDDLE_TICK = 0.8;
@@ -16127,6 +16131,7 @@ var Weapons = class {
     const area = areaMult(state2);
     const dmgBonus = damageBonus(state2);
     const cdr = cdrMult(state2);
+    const ember = emberMult(state2);
     this.updatePulses(dt);
     this.updateRings(dt, enemies2, boss2, killed);
     const lantern = state2.lantern;
@@ -16137,7 +16142,7 @@ var Weapons = class {
       const radius = lantern.radius * area * (lantern.evolved ? 1.6 : 1);
       this.spawnPulse(playerPos, radius, lantern.evolved);
       this.onPulse?.();
-      const damage = (lantern.damage + dmgBonus) * (lantern.evolved ? 2 : 1);
+      const damage = (lantern.damage + dmgBonus) * (lantern.evolved ? 2 : 1) * ember;
       for (const enemy of enemies2) {
         if (enemy.dead) continue;
         const dx2 = enemy.group.position.x - playerPos.x;
@@ -16158,7 +16163,7 @@ var Weapons = class {
       const blades = state2.blades;
       blades.angle += dt * 3.5 * (blades.evolved ? 1.6 : 1);
       this.syncBlades(state2);
-      const damage = (blades.damage + dmgBonus) * (blades.evolved ? 2 : 1);
+      const damage = (blades.damage + dmgBonus) * (blades.evolved ? 2 : 1) * ember;
       const orbitRadius = blades.evolved ? 2.4 : blades.radius;
       for (let i = 0; i < this.bladeMeshes.length; i++) {
         const angle = blades.angle + i / this.bladeMeshes.length * Math.PI * 2;
@@ -16192,7 +16197,7 @@ var Weapons = class {
       if (bell.timer >= bell.cooldown * cdr) {
         bell.timer = 0;
         const radius = bell.radius * area * (bell.evolved ? 1.3 : 1);
-        const damage = (bell.damage + dmgBonus) * (bell.evolved ? 2 : 1);
+        const damage = (bell.damage + dmgBonus) * (bell.evolved ? 2 : 1) * ember;
         const rings = (bell.evolved ? 3 : 1) + state2.echoLevel;
         for (let i = 0; i < rings; i++) {
           this.pendingRings.push({
@@ -16232,7 +16237,7 @@ var Weapons = class {
           plague.evolved
         );
       }
-      this.updatePuddles(dt, (plague.damage + dmgBonus) * (plague.evolved ? 2 : 1), enemies2, boss2, killed);
+      this.updatePuddles(dt, (plague.damage + dmgBonus) * (plague.evolved ? 2 : 1) * ember, enemies2, boss2, killed);
     }
     this.lastPos.copy(playerPos);
     return killed;
@@ -18445,28 +18450,29 @@ var ShadowDoge = class {
 
 // objects/gems.ts
 var TIER_VALUE = { small: 1, medium: 3, large: 8 };
-var TIER_RADIUS = { small: 0.22, medium: 0.3, large: 0.38 };
+var TIER_RADIUS = { small: 0.4, medium: 0.54, large: 0.68 };
+var TIER_GLOW = { small: 1.7, medium: 2.1, large: 2.6 };
 var geoSmall = new Or(TIER_RADIUS.small, 0);
 var geoMedium = new Or(TIER_RADIUS.medium, 0);
 var geoLarge = new Or(TIER_RADIUS.large, 0);
 var matSmall = new Vr({
   color: 3832789,
   emissive: 1723034,
-  emissiveIntensity: 1.2,
+  emissiveIntensity: 2.4,
   flatShading: true,
   roughness: 0.3
 });
 var matMedium = new Vr({
   color: 4173402,
   emissive: 1997365,
-  emissiveIntensity: 1.2,
+  emissiveIntensity: 2.4,
   flatShading: true,
   roughness: 0.3
 });
 var matLarge = new Vr({
   color: 13974074,
   emissive: 9050650,
-  emissiveIntensity: 1.2,
+  emissiveIntensity: 2.4,
   flatShading: true,
   roughness: 0.3
 });
@@ -18474,18 +18480,32 @@ for (const g of [geoSmall, geoMedium, geoLarge]) g.userData.shared = true;
 for (const m of [matSmall, matMedium, matLarge]) m.userData.shared = true;
 var GEO = { small: geoSmall, medium: geoMedium, large: geoLarge };
 var MAT = { small: matSmall, medium: matMedium, large: matLarge };
-var MAX_GEMS = 36;
-var MAGNET_RADIUS = 3.2;
-var COLLECT_RADIUS = 0.85;
-var MAGNET_SPEED = 11;
+var MAX_GEMS = 60;
+var COLLECT_RADIUS = 0.9;
+var VACUUM_SPEED = 22;
 var Gem = class {
   mesh;
   value;
   phase = Math.random() * Math.PI * 2;
+  /** True once a Dawn Ember vacuumed the stage — this shard streaks home. */
+  vacuumed = false;
+  glow;
   constructor(tier, x, z) {
     this.value = TIER_VALUE[tier];
     this.mesh = new Se(GEO[tier], MAT[tier]);
     this.mesh.position.set(x, 0.35, z);
+    this.glow = makeGlowSprite(16761446, TIER_GLOW[tier], 0.5);
+    this.glow.position.y = 0;
+    this.mesh.add(this.glow);
+  }
+  /** Breathing glow pulse, desynced per gem. */
+  pulseGlow(time) {
+    const mat = this.glow.material;
+    mat.opacity = 0.42 + 0.18 * Math.sin(time * 2.4 + this.phase);
+  }
+  dispose() {
+    ;
+    this.glow.material.dispose();
   }
 };
 var GemPool = class {
@@ -18498,13 +18518,42 @@ var GemPool = class {
   get count() {
     return this.gems.length;
   }
+  /** Total XP value of every uncollected shard on the stage. */
+  get totalValue() {
+    let total = 0;
+    for (const gem of this.gems) total += gem.value;
+    return total;
+  }
+  /** Live gem positions, for the __foglight debug hook. */
+  get positions() {
+    return this.gems.map((g) => ({ x: g.mesh.position.x, z: g.mesh.position.z }));
+  }
   spawn(x, z, tier) {
     if (this.gems.length >= MAX_GEMS) return;
     const gem = new Gem(tier, x, z);
     this.gems.push(gem);
     this.parent.add(gem.mesh);
   }
-  /** Moves gems toward the player when close; returns total XP collected this frame. */
+  /**
+   * Dawn Ember vacuum (Alvin 29 Nov 06:39 WIB): every uncollected shard on
+   * the stage streaks to the player at once. Returns how many shards were
+   * caught by the vacuum (they still need a moment to fly home).
+   */
+  vacuum() {
+    let count = 0;
+    for (const gem of this.gems) {
+      if (!gem.vacuumed) {
+        gem.vacuumed = true;
+        count += 1;
+      }
+    }
+    return count;
+  }
+  /**
+   * Collects shards the player walks over; vacuumed shards streak home and
+   * collect on arrival. Returns total XP collected this frame. A shard
+   * NEVER despawns — the only way out of the pool is collection.
+   */
   update(dt, playerPos) {
     let collected = 0;
     this.time += dt;
@@ -18512,23 +18561,309 @@ var GemPool = class {
       const gem = this.gems[i];
       gem.mesh.rotation.y += dt * 2;
       gem.mesh.position.y = 0.35 + Math.sin(this.time * 2 + gem.phase) * 0.08;
+      gem.pulseGlow(this.time);
       const toPlayer = playerPos.clone().sub(gem.mesh.position);
       toPlayer.y = 0;
       const dist = toPlayer.length();
       if (dist < COLLECT_RADIUS) {
         collected += gem.value;
+        gem.dispose();
         this.parent.remove(gem.mesh);
         this.gems.splice(i, 1);
-      } else if (dist < MAGNET_RADIUS) {
+      } else if (gem.vacuumed) {
         toPlayer.normalize();
-        gem.mesh.position.addScaledVector(toPlayer, MAGNET_SPEED * dt);
+        gem.mesh.position.addScaledVector(toPlayer, VACUUM_SPEED * dt);
       }
     }
     return collected;
   }
   clear() {
-    for (const gem of this.gems) this.parent.remove(gem.mesh);
+    for (const gem of this.gems) {
+      gem.dispose();
+      this.parent.remove(gem.mesh);
+    }
     this.gems.length = 0;
+  }
+};
+
+// objects/raredrop.ts
+var geoCore = new Or(0.5, 0);
+var geoFlame = new Or(0.3, 0);
+var geoTongue = new Cr(0.16, 0.55, 8);
+var geoRing = new Zo(0.62, 0.045, 8, 32);
+var geoBeacon = new wr(0.16, 0.16, 7, 12, 1, true);
+var geoBeaconWide = new wr(0.38, 0.38, 7, 12, 1, true);
+var matCore = new Vr({
+  color: 16742938,
+  emissive: 16734720,
+  emissiveIntensity: 3.2,
+  flatShading: true,
+  roughness: 0.35
+});
+var matFlame = new Vr({
+  color: 16771496,
+  emissive: 16761446,
+  emissiveIntensity: 3.6,
+  flatShading: true,
+  roughness: 0.3
+});
+var matTongue = new Vr({
+  color: 16747050,
+  emissive: 16738816,
+  emissiveIntensity: 2.8,
+  flatShading: true,
+  roughness: 0.4
+});
+for (const g of [geoCore, geoFlame, geoTongue, geoRing, geoBeacon, geoBeaconWide]) g.userData.shared = true;
+for (const m of [matCore, matFlame, matTongue]) m.userData.shared = true;
+var COLLECT_RADIUS2 = 0.9;
+var Ember = class {
+  group = new fi();
+  core;
+  flame;
+  tongues = [];
+  glow;
+  beacon;
+  beaconWide;
+  time = Math.random() * 10;
+  constructor(parent, x, z) {
+    const core = new Se(geoCore, matCore);
+    core.position.y = 0.85;
+    this.core = core;
+    this.group.add(core);
+    const flame = new Se(geoFlame, matFlame);
+    flame.position.y = 0.85;
+    this.flame = flame;
+    this.group.add(flame);
+    for (let i = 0; i < 3; i++) {
+      const tongue = new Se(geoTongue, matTongue);
+      const a = i / 3 * Math.PI * 2;
+      tongue.position.set(Math.cos(a) * 0.34, 0.95, Math.sin(a) * 0.34);
+      tongue.rotation.z = -Math.cos(a) * 0.45;
+      tongue.rotation.x = Math.sin(a) * 0.45;
+      this.tongues.push(tongue);
+      this.group.add(tongue);
+    }
+    const ring = new Se(geoRing, matGold);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.07;
+    this.group.add(ring);
+    this.glow = makeGlowSprite(16747050, 3.4, 0.55);
+    this.glow.position.y = 0.9;
+    this.group.add(this.glow);
+    const beaconMat = new Ln({
+      color: 16752174,
+      transparent: true,
+      opacity: 0.16,
+      blending: Au,
+      depthWrite: false,
+      side: Un
+    });
+    this.beacon = new Se(geoBeacon, beaconMat);
+    this.beacon.position.y = 3.5;
+    this.group.add(this.beacon);
+    const beaconWideMat = new Ln({
+      color: 16752174,
+      transparent: true,
+      opacity: 0.07,
+      blending: Au,
+      depthWrite: false,
+      side: Un
+    });
+    this.beaconWide = new Se(geoBeaconWide, beaconWideMat);
+    this.beaconWide.position.y = 3.5;
+    this.group.add(this.beaconWide);
+    this.group.position.set(x, 0, z);
+    this.group.name = "ember";
+    parent.add(this.group);
+  }
+  update(dt) {
+    this.time += dt;
+    this.core.rotation.y += dt * 1.6;
+    this.flame.rotation.y -= dt * 2.4;
+    this.flame.rotation.x += dt * 0.9;
+    const bob = Math.sin(this.time * 2) * 0.07;
+    this.core.position.y = 0.85 + bob;
+    this.flame.position.y = 0.85 + bob;
+    const flicker = 1 + 0.08 * Math.sin(this.time * 7.3) + 0.05 * Math.sin(this.time * 11.7);
+    this.core.scale.setScalar(flicker);
+    for (let i = 0; i < this.tongues.length; i++) {
+      const t = this.tongues[i];
+      t.scale.y = 0.85 + 0.3 * Math.sin(this.time * 6 + i * Math.PI * 2 / 3);
+    }
+    const glowMat = this.glow.material;
+    glowMat.opacity = 0.45 + 0.2 * Math.sin(this.time * 2.6);
+    const beaconMat = this.beacon.material;
+    beaconMat.opacity = 0.13 + 0.05 * Math.sin(this.time * 1.8);
+    const wideMat = this.beaconWide.material;
+    wideMat.opacity = 0.05 + 0.03 * Math.sin(this.time * 1.8 + 1);
+  }
+  dispose() {
+    ;
+    this.glow.material.dispose();
+    this.beacon.material.dispose();
+    this.beaconWide.material.dispose();
+  }
+};
+var geoMaskFace = new Br(0.6, 20, 14);
+var geoMaskEye = new Br(0.1, 10, 8);
+var geoMaskHalo = new Zo(0.85, 0.05, 8, 32);
+var matMaskCyan = new Vr({
+  color: 2806980,
+  emissive: 690842,
+  emissiveIntensity: 2.6,
+  roughness: 0.35,
+  metalness: 0.4
+});
+var matMaskHalo = new Ln({
+  color: 6285532,
+  transparent: true,
+  opacity: 0.7,
+  side: Un
+});
+for (const g of [geoMaskFace, geoMaskEye, geoMaskHalo]) g.userData.shared = true;
+matMaskCyan.userData.shared = true;
+matMaskHalo.userData.shared = true;
+var VacuumMask = class {
+  group = new fi();
+  mask;
+  glow;
+  beacon;
+  beaconWide;
+  time = Math.random() * 10;
+  constructor(parent, x, z) {
+    const mask = new fi();
+    const face = new Se(geoMaskFace, matMaskCyan);
+    face.scale.set(1.4, 1.05, 0.5);
+    mask.add(face);
+    for (const ex2 of [-0.24, 0.24]) {
+      const eye = new Se(geoMaskEye, matEyeSocket);
+      eye.position.set(ex2, 0.08, 0.26);
+      mask.add(eye);
+    }
+    const halo = new Se(geoMaskHalo, matMaskHalo);
+    halo.position.z = -0.1;
+    mask.add(halo);
+    mask.rotation.x = -0.55;
+    mask.position.y = 1;
+    this.mask = mask;
+    this.group.add(mask);
+    this.glow = makeGlowSprite(2806980, 3.2, 0.55);
+    this.glow.position.y = 1;
+    this.group.add(this.glow);
+    const beaconMat = new Ln({
+      color: 2806980,
+      transparent: true,
+      opacity: 0.16,
+      blending: Au,
+      depthWrite: false,
+      side: Un
+    });
+    this.beacon = new Se(geoBeacon, beaconMat);
+    this.beacon.position.y = 3.5;
+    this.group.add(this.beacon);
+    const beaconWideMat = new Ln({
+      color: 2806980,
+      transparent: true,
+      opacity: 0.07,
+      blending: Au,
+      depthWrite: false,
+      side: Un
+    });
+    this.beaconWide = new Se(geoBeaconWide, beaconWideMat);
+    this.beaconWide.position.y = 3.5;
+    this.group.add(this.beaconWide);
+    this.group.position.set(x, 0, z);
+    this.group.name = "vacuum-mask";
+    parent.add(this.group);
+  }
+  update(dt) {
+    this.time += dt;
+    this.mask.position.y = 1 + Math.sin(this.time * 1.8) * 0.08;
+    this.mask.rotation.y += dt * 0.6;
+    const glowMat = this.glow.material;
+    glowMat.opacity = 0.45 + 0.2 * Math.sin(this.time * 2.6);
+    const beaconMat = this.beacon.material;
+    beaconMat.opacity = 0.13 + 0.05 * Math.sin(this.time * 1.8);
+    const wideMat = this.beaconWide.material;
+    wideMat.opacity = 0.05 + 0.03 * Math.sin(this.time * 1.8 + 1);
+  }
+  dispose() {
+    ;
+    this.glow.material.dispose();
+    this.beacon.material.dispose();
+    this.beaconWide.material.dispose();
+  }
+};
+var RareDropPool = class {
+  embers = [];
+  masks = [];
+  parent;
+  constructor(parent) {
+    this.parent = parent;
+  }
+  get count() {
+    return this.embers.length + this.masks.length;
+  }
+  /** Live rare-drop positions by kind, for the __foglight debug hook. */
+  get positions() {
+    return {
+      embers: this.embers.map((e) => ({ x: e.group.position.x, z: e.group.position.z })),
+      masks: this.masks.map((m) => ({ x: m.group.position.x, z: m.group.position.z }))
+    };
+  }
+  /** Spawns one rare drop; kind is random 50/50 unless forced (tests). */
+  spawn(x, z, kind) {
+    const rolled = kind ?? (Math.random() < 0.5 ? "ember" : "mask");
+    if (rolled === "ember") this.embers.push(new Ember(this.parent, x, z));
+    else this.masks.push(new VacuumMask(this.parent, x, z));
+    return rolled;
+  }
+  /**
+   * Animates both kinds and collects the ones the player walks over.
+   * Returns how many of each kind were collected this frame. Contact
+   * pickup only — a rare drop never drifts to the player on its own —
+   * and NEVER a despawn.
+   */
+  update(dt, playerPos) {
+    const collected = { attack: 0, vacuum: 0 };
+    for (let i = this.embers.length - 1; i >= 0; i--) {
+      const ember = this.embers[i];
+      ember.update(dt);
+      const toPlayer = playerPos.clone().sub(ember.group.position);
+      toPlayer.y = 0;
+      if (toPlayer.length() < COLLECT_RADIUS2) {
+        collected.attack += 1;
+        ember.dispose();
+        this.parent.remove(ember.group);
+        this.embers.splice(i, 1);
+      }
+    }
+    for (let i = this.masks.length - 1; i >= 0; i--) {
+      const mask = this.masks[i];
+      mask.update(dt);
+      const toPlayer = playerPos.clone().sub(mask.group.position);
+      toPlayer.y = 0;
+      if (toPlayer.length() < COLLECT_RADIUS2) {
+        collected.vacuum += 1;
+        mask.dispose();
+        this.parent.remove(mask.group);
+        this.masks.splice(i, 1);
+      }
+    }
+    return collected;
+  }
+  clear() {
+    for (const ember of this.embers) {
+      ember.dispose();
+      this.parent.remove(ember.group);
+    }
+    this.embers.length = 0;
+    for (const mask of this.masks) {
+      mask.dispose();
+      this.parent.remove(mask.group);
+    }
+    this.masks.length = 0;
   }
 };
 
@@ -18884,6 +19219,8 @@ var Hud = class {
   endlessEl;
   shieldRow;
   shieldText;
+  emberRow;
+  emberText;
   scoreValueEl;
   secretsEl;
   toastEl;
@@ -18903,6 +19240,7 @@ var Hud = class {
   lastEndless = null;
   lastSecrets = -1;
   lastShield = -1;
+  lastEmber = -1;
   constructor() {
     this.root = document.createElement("div");
     this.root.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:10;font-family:${SERIF};color:${PARCHMENT};`;
@@ -18931,7 +19269,15 @@ var Hud = class {
     this.shieldText = document.createElement("div");
     this.shieldText.style.cssText = `font-size:11px;letter-spacing:2px;color:${GOLD_BRIGHT};text-shadow:${TEXT_SHADOW};`;
     this.shieldRow.append(shieldIcon, this.shieldText);
-    topLeft.append(this.heartsEl, rule, timerRow, this.endlessEl, this.shieldRow);
+    this.emberRow = document.createElement("div");
+    this.emberRow.style.cssText = "display:none;align-items:center;gap:6px;margin-top:5px;";
+    const emberIcon = document.createElement("div");
+    emberIcon.textContent = "\u2694";
+    emberIcon.style.cssText = "display:flex;font-size:12px;";
+    this.emberText = document.createElement("div");
+    this.emberText.style.cssText = `font-size:11px;letter-spacing:2px;color:#ffb347;text-shadow:${TEXT_SHADOW};`;
+    this.emberRow.append(emberIcon, this.emberText);
+    topLeft.append(this.heartsEl, rule, timerRow, this.endlessEl, this.shieldRow, this.emberRow);
     this.root.append(topLeft);
     const scoreWrap = document.createElement("div");
     scoreWrap.style.cssText = `position:absolute;top:14px;right:16px;text-align:right;padding:9px 12px 8px;${PLAQUE}`;
@@ -19035,6 +19381,7 @@ var Hud = class {
     this.lastEndless = null;
     this.lastSecrets = -1;
     this.lastShield = -1;
+    this.lastEmber = -1;
   }
   /** Sets the boss bar's name when a boss spawns (Ferryman / Masked Doge /
    * Shadow of the Doge). The bar itself is only shown while the boss lives. */
@@ -19076,6 +19423,12 @@ var Hud = class {
       this.lastShield = shieldSecs;
       this.shieldRow.style.display = shieldSecs > 0 ? "flex" : "none";
       if (shieldSecs > 0) this.shieldText.textContent = `${shieldSecs}s`;
+    }
+    const emberSecs = state2.emberTimer > 0 ? Math.ceil(state2.emberTimer) : 0;
+    if (emberSecs !== this.lastEmber) {
+      this.lastEmber = emberSecs;
+      this.emberRow.style.display = emberSecs > 0 ? "flex" : "none";
+      if (emberSecs > 0) this.emberText.textContent = `${emberSecs}s`;
     }
     const slots = [
       state2.lantern.evolved ? { id: "solar", level: 5 } : { id: "lantern", level: state2.lantern.level }
@@ -19400,7 +19753,46 @@ globalThis.__foglight = {
     return player ? { x: player.pos.x, z: player.pos.z, hp: player.hp, yaw: player.group.rotation.y } : null;
   },
   get enemies() {
-    return enemies.map((e) => ({ x: e.group.position.x, z: e.group.position.z, flash: e.flashTimer }));
+    return enemies.map((e) => ({
+      x: e.group.position.x,
+      z: e.group.position.z,
+      flash: e.flashTimer,
+      kind: e instanceof Stalker ? "stalker" : e instanceof Brute ? e.elite ? "elite" : "brute" : "shambler",
+      hp: e.hp
+    }));
+  },
+  /** Live boss (name/kind/hp/position) for the driver, null when none. */
+  get boss() {
+    return boss ? { name: boss.name, kind: boss.kind, x: boss.group.position.x, z: boss.group.position.z, hp: boss.hp, maxHp: boss.maxHp } : null;
+  },
+  /** Live rare drops on the stage, by kind, for the driver. */
+  get rareDrops() {
+    return rareDropPool ? rareDropPool.positions : { embers: [], masks: [] };
+  },
+  /**
+   * Debug-only (verification harness): spawns one rare drop of the given
+   * kind at the given spot. The shipped game never calls this — drops
+   * come from handleKill's rolls. Lets a driver test each kind's effect
+   * in isolation without waiting on the 50/50 roll.
+   */
+  spawnRare(kind, x, z) {
+    return rareDropPool ? rareDropPool.spawn(x, z, kind) : null;
+  },
+  /** Live mask shards: count + total XP value + positions, for the driver. */
+  get gems() {
+    return gemPool ? { count: gemPool.count, totalValue: gemPool.totalValue, positions: gemPool.positions } : { count: 0, totalValue: 0, positions: [] };
+  },
+  /** Live chests (positions + kind), for the driver. */
+  get chests() {
+    return chests.map((c) => ({ x: c.group.position.x, z: c.group.position.z, kind: c.kind }));
+  },
+  /** Total boss sweeps landed this run (driver counts Doge double-sweeps). */
+  get bossSweeps() {
+    return bossSweeps;
+  },
+  /** True once endRun fired (run over, exactly once by construction). */
+  get ended() {
+    return ended;
   },
   /** Lantern Aura ring (DESIGN-AURA.md): live opacity + radius, so a
    * driver can prove the ring is drawn and flashes on each pulse. */
@@ -19433,12 +19825,14 @@ var player = null;
 var weapons = null;
 var spawnDirector = null;
 var gemPool = null;
+var rareDropPool = null;
 var particles = null;
 var enemies = [];
 var boss = null;
 var chests = [];
 var secret = null;
 var pendingLevelUps = 0;
+var bossSweeps = 0;
 var nightCompletePending = false;
 var dawnPending = false;
 var trauma = 0;
@@ -19457,6 +19851,7 @@ function startRun(levelIndex = level) {
   pendingLevelUps = 0;
   nightCompletePending = false;
   dawnPending = false;
+  bossSweeps = 0;
   trauma = 0;
   hitStop = 0;
   camFocus.set(0, 0, 0);
@@ -19469,6 +19864,7 @@ function startRun(levelIndex = level) {
   weapons.onPulse = () => player?.pulseAura();
   weapons.syncBlades(state);
   gemPool = new GemPool(run);
+  rareDropPool = new RareDropPool(run);
   startNight(1);
   hud.reset();
   hud.update(state, null, BOSS_MAX_HP);
@@ -19883,6 +20279,7 @@ function handleKill(target, x, z) {
       particles?.burst(x, z, 16766826);
       hitStop = 0.08;
       trauma = Math.max(trauma, 0.4);
+      if (Math.random() < 0.08) rareDropPool?.spawn(x, z);
       const ex2 = bg.clamp(x, BOUNDS.minX + 2, BOUNDS.maxX - 2);
       const ez = bg.clamp(z, BOUNDS.minZ + 2, BOUNDS.maxZ - 2);
       chests.push(new Chest(run, ex2, ez, "elite"));
@@ -19892,6 +20289,7 @@ function handleKill(target, x, z) {
     state.score += 10;
     state.kills += 1;
     audio.playSfx("kill-hiss", { minIntervalMs: 80 });
+    if (Math.random() < 0.015) rareDropPool?.spawn(x, z);
     particles?.burst(x, z);
     hitStop = 0.05;
     trauma = Math.max(trauma, 0.22);
@@ -19908,6 +20306,7 @@ function handleKill(target, x, z) {
     const bx2 = bg.clamp(x, BOUNDS.minX + 2, BOUNDS.maxX - 2);
     const bz = bg.clamp(z, BOUNDS.minZ + 2, BOUNDS.maxZ - 2);
     chests.push(new Chest(run, bx2, bz, "boss"));
+    rareDropPool?.spawn(bx2, bz);
     const drops = [
       "small",
       "small",
@@ -19957,6 +20356,9 @@ function update(dt) {
     state.secretInvuln = Math.max(0, state.secretInvuln - dt);
     if (state.secretInvuln <= 0) player.setSecretShield(false);
   }
+  if (state.emberTimer > 0) {
+    state.emberTimer = Math.max(0, state.emberTimer - dt);
+  }
   secret?.update(dt, playerPos, LIGHT_RADIUS);
   if (secret && secret.checkCollect(playerPos)) collectSecret();
   particles?.update(dt);
@@ -19999,7 +20401,10 @@ function update(dt) {
         trauma = Math.max(trauma, 0.55);
       }
     }
-    if (boss.sweepLanded) audio.playSfx("sweep", { minIntervalMs: 200 });
+    if (boss.sweepLanded) {
+      audio.playSfx("sweep", { minIntervalMs: 200 });
+      bossSweeps += 1;
+    }
     if (boss.sweepLanded && boss.playerInSweep(playerPos)) {
       if (state.secretInvuln <= 0 && player.takeHit(boss.group.position)) {
         hud.flashDamage();
@@ -20024,6 +20429,21 @@ function update(dt) {
       state.score += 25;
       pendingLevelUps += 1;
     }
+  }
+  const drops = rareDropPool ? rareDropPool.update(dt, playerPos) : { attack: 0, vacuum: 0 };
+  if (drops.attack > 0) {
+    state.emberTimer = 15;
+    audio.playSfx("chest");
+    particles?.burst(playerPos.x, playerPos.z, 16747050);
+    trauma = Math.max(trauma, 0.3);
+    hud.showToast("Bara Fajar! +50% damage for 15s.");
+  }
+  if (drops.vacuum > 0) {
+    const vacuumed = gemPool.vacuum();
+    audio.playSfx("chest");
+    particles?.burst(playerPos.x, playerPos.z, 2806980);
+    trauma = Math.max(trauma, 0.3);
+    hud.showToast(`Vacuum Mask! ${vacuumed} shards fly to you.`);
   }
   for (let i = chests.length - 1; i >= 0; i--) {
     const c = chests[i];
