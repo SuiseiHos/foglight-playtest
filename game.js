@@ -15478,6 +15478,7 @@ function createState() {
     emberTimer: 0,
     secretInvuln: 0,
     secretsFound: 0,
+    ironHeartLevel: 0,
     lantern: { level: 1, radius: 3, damage: 1, cooldown: 0.9, timer: 0, evolved: false },
     blades: { owned: false, level: 0, count: 2, damage: 1, angle: 0, radius: 1.9, evolved: false },
     bell: { owned: false, level: 0, damage: 1, cooldown: 4, timer: 0, radius: 4, evolved: false },
@@ -15514,9 +15515,9 @@ function toRoman(n) {
   return out;
 }
 var BOSS_BASE = {
-  ferryman: { hp: 30, speed: 1.15 },
-  doge: { hp: 60, speed: 1.3 },
-  shadow: { hp: 90, speed: 1.5 }
+  ferryman: { hp: 45, speed: 1.15 },
+  doge: { hp: 90, speed: 1.3 },
+  shadow: { hp: 135, speed: 1.5 }
 };
 function bossHp(baseHp, cycle) {
   const x = baseHp * (1 + 0.25 * cycle);
@@ -15648,7 +15649,18 @@ function nightRow(night) {
 var SpawnDirector = class {
   timer = 0;
   eliteIdx = 0;
+  lastTime = 0;
+  /** Resets spawn timers and elite schedule for a fresh night or run. */
+  reset() {
+    this.timer = 0;
+    this.eliteIdx = 0;
+    this.lastTime = 0;
+  }
   update(dt, time, nightLength, night, alive, bounds, spawnAt) {
+    if (time < this.lastTime) {
+      this.reset();
+    }
+    this.lastTime = time;
     const row = nightRow(night);
     if (alive >= row.cap) return;
     this.timer -= dt;
@@ -15705,53 +15717,104 @@ var SpawnDirector = class {
 };
 
 // objects/materials.ts
-var matClothDark = new Vr({ color: 3291722, roughness: 0.95 });
-var matHoodDark = new Vr({ color: 2304051, roughness: 0.95 });
-var matScarfTeal = new Vr({ color: 2789263, roughness: 0.8 });
-var matScarfDark = new Vr({ color: 2058858, roughness: 0.85 });
+var matClothDark = new Vr({ color: 1451051, roughness: 0.9 });
+var matRemyTeal = new Vr({ color: 861740, roughness: 0.85 });
+var matHoodDark = new Vr({ color: 1054752, roughness: 0.92 });
+var matRemyLime = new Vr({
+  color: 8319510,
+  emissive: 2513924,
+  emissiveIntensity: 0.35,
+  roughness: 0.45
+});
+var matOutlineBlack = new Vr({ color: 592912, roughness: 0.95 });
+var matScarfTeal = new Vr({ color: 1997434, roughness: 0.78 });
+var matScarfDark = new Vr({ color: 1331796, roughness: 0.85 });
 var matGold = new Vr({
-  color: 14199114,
-  roughness: 0.3,
-  metalness: 0.9
+  color: 14923863,
+  roughness: 0.28,
+  metalness: 0.92,
+  emissive: 3876870,
+  emissiveIntensity: 0.35
 });
 var matBrass = new Vr({
-  color: 9071146,
-  roughness: 0.35,
-  metalness: 0.8,
+  color: 10254386,
+  roughness: 0.32,
+  metalness: 0.85,
   emissive: 2760197,
   emissiveIntensity: 0.6
 });
 var matLanternCore = new Vr({
-  color: 16757575,
-  emissive: 16761446,
+  color: 16762477,
+  emissive: 16757575,
+  emissiveIntensity: 3.4
+});
+var matGhostLantern = new Vr({
+  color: 8322272,
+  emissive: 3006640,
+  emissiveIntensity: 3
+});
+var matShadowLantern = new Vr({
+  color: 12616956,
+  emissive: 8266446,
   emissiveIntensity: 3.2
 });
-var matMaskPale = new Vr({ color: 14211280, roughness: 0.6 });
-var matMaskCracked = new Vr({ color: 13617592, roughness: 0.75 });
-var matStalkerCloth = new Vr({ color: 4203054, roughness: 0.95 });
-var matBruteCloth = new Vr({ color: 3029546, roughness: 0.95 });
-var matDogeCrimson = new Vr({ color: 6953508, roughness: 0.85 });
-var matErmine = new Vr({ color: 15262416, roughness: 0.9 });
-var matStoneLight = new Vr({ color: 8226195, roughness: 0.9 });
-var matStoneDark = new Vr({ color: 5924215, roughness: 0.9 });
-var matPalazzoWarm = new Vr({ color: 9401173, roughness: 0.9 });
-var matPalazzoTerra = new Vr({ color: 8607818, roughness: 0.9 });
-var matPalazzoCream = new Vr({ color: 11046765, roughness: 0.9 });
-var matWoodDark = new Vr({ color: 4864038, roughness: 0.85 });
+var matMaskPorcelain = new Vr({
+  color: 16052196,
+  roughness: 0.35,
+  metalness: 0.08
+});
+var matMaskPale = new Vr({ color: 15130577, roughness: 0.5 });
+var matMaskCracked = new Vr({ color: 13945784, roughness: 0.72 });
+var matStalkerCloth = new Vr({ color: 3873065, roughness: 0.9 });
+var matBruteCloth = new Vr({ color: 2240550, roughness: 0.9 });
+var matEliteCrimson = new Vr({
+  color: 8001058,
+  roughness: 0.45,
+  metalness: 0.35
+});
+var matDogeCrimson = new Vr({ color: 7214112, roughness: 0.8 });
+var matShadowCloak = new Vr({ color: 1248543, roughness: 0.92 });
+var matFerrymanTattered = new Vr({ color: 1581340, roughness: 0.96 });
+var matBonePale = new Vr({ color: 14210501, roughness: 0.65 });
+var matErmine = new Vr({ color: 15788764, roughness: 0.88 });
+var matStoneLight = new Vr({ color: 9410467, roughness: 0.85 });
+var matStoneDark = new Vr({ color: 5134441, roughness: 0.9 });
+var matPalazzoWarm = new Vr({ color: 10255192, roughness: 0.88 });
+var matPalazzoTerra = new Vr({ color: 9393734, roughness: 0.88 });
+var matPalazzoCream = new Vr({ color: 12098936, roughness: 0.88 });
+var matWoodDark = new Vr({ color: 4863267, roughness: 0.85 });
+var matWaxSealCrimson = new Vr({
+  color: 9051180,
+  roughness: 0.42,
+  metalness: 0.15,
+  emissive: 3868432,
+  emissiveIntensity: 0.5
+});
+var matCipherCyan = new Vr({
+  color: 3003583,
+  emissive: 889992,
+  emissiveIntensity: 2.6,
+  roughness: 0.25,
+  metalness: 0.5
+});
+var matCipherViolet = new Vr({
+  color: 11032055,
+  emissive: 7020968,
+  emissiveIntensity: 2.5,
+  roughness: 0.3
+});
 var matWater = new Vr({
-  // Round 7 (ref2-night-canal.jpg): a night canal is DARK green-teal with
-  // warm gold reflections — not bright blue. The blue read as daytime.
-  color: 1915450,
+  color: 1454646,
   roughness: 0.15,
-  metalness: 0.7,
-  emissive: 662040,
+  metalness: 0.72,
+  emissive: 530200,
   emissiveIntensity: 0.9
 });
 var matCanalWater = new Vr({
-  color: 1915450,
-  roughness: 0.15,
-  metalness: 0.7,
-  emissive: 662040,
+  color: 1454646,
+  roughness: 0.14,
+  metalness: 0.75,
+  emissive: 530200,
   emissiveIntensity: 0.9
 });
 matCanalWater.onBeforeCompile = (shader) => {
@@ -15776,7 +15839,7 @@ float canalRipple(vec2 p, float t) {
     `#include <color_fragment>
 {
   float ripple = canalRipple(vCanalWorldPos.xz, uTime) * 0.5;
-  diffuseColor.rgb *= 1.0 + ripple * 0.07;
+  diffuseColor.rgb *= 1.0 + ripple * 0.08;
 }`
   ).replace(
     "#include <emissivemap_fragment>",
@@ -15784,10 +15847,10 @@ float canalRipple(vec2 p, float t) {
 {
   float band = sin(vCanalWorldPos.x * 0.35 - uTime * 0.12) * 0.5 + 0.5;
   float breakup = sin(vCanalWorldPos.z * 1.7 + uTime * 0.05) * 0.5 + 0.5;
-  float gold = smoothstep(0.62, 0.92, band * 0.75 + breakup * 0.25);
-  totalEmissiveRadiance += vec3(0.847, 0.663, 0.290) * gold * 0.22;
+  float gold = smoothstep(0.60, 0.92, band * 0.75 + breakup * 0.25);
+  totalEmissiveRadiance += vec3(0.890, 0.722, 0.341) * gold * 0.26;
   float fres = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
-  totalEmissiveRadiance += vec3(0.10, 0.16, 0.16) * fres * 0.45;
+  totalEmissiveRadiance += vec3(0.10, 0.18, 0.18) * fres * 0.48;
 }`
   );
 };
@@ -15796,20 +15859,83 @@ function setCanalTime(t) {
   if (shader?.uniforms.uTime) shader.uniforms.uTime.value = t;
 }
 var matEyes = new Ln({ color: 16771496 });
-var matEyeSocket = new Vr({ color: 789520, roughness: 1 });
+var matEyesRed = new Ln({ color: 16722492 });
+var matEyesViolet = new Ln({ color: 12616956 });
+var matEyeSocket = new Vr({ color: 592656, roughness: 1 });
+function buildFiligreeTexture(bgHex, strokeHex) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = bgHex;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.strokeStyle = strokeHex;
+  ctx.lineWidth = 4;
+  for (const dir of [-1, 1]) {
+    ctx.save();
+    ctx.translate(128, 70);
+    ctx.scale(dir, 1);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(45, -15, 75, 25, 35, 55);
+    ctx.bezierCurveTo(10, 72, 55, 105, 18, 130);
+    ctx.bezierCurveTo(6, 138, 2, 155, 0, 165);
+    ctx.stroke();
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(12, 22);
+    ctx.bezierCurveTo(55, 18, 62, 65, 22, 82);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.lineWidth = 5;
+  ctx.strokeRect(10, 226, 236, 18);
+  for (let x = 22; x < 230; x += 28) {
+    ctx.beginPath();
+    ctx.moveTo(x, 226);
+    ctx.lineTo(x + 14, 244);
+    ctx.lineTo(x + 28, 226);
+    ctx.stroke();
+  }
+  const tex = new Th(canvas);
+  tex.userData.shared = true;
+  return tex;
+}
+var matRemyCapeFiligree = new Vr({
+  map: buildFiligreeTexture("#0d262c", "#e3b857"),
+  roughness: 0.8
+});
+var matDogeCapeFiligree = new Vr({
+  map: buildFiligreeTexture("#6e1420", "#f3ca64"),
+  roughness: 0.75
+});
+var matShadowCapeFiligree = new Vr({
+  map: buildFiligreeTexture("#130d1f", "#a855f7"),
+  roughness: 0.85
+});
 for (const m of [
   matClothDark,
+  matRemyTeal,
   matHoodDark,
+  matRemyLime,
+  matOutlineBlack,
   matScarfTeal,
   matScarfDark,
   matGold,
   matBrass,
   matLanternCore,
+  matGhostLantern,
+  matShadowLantern,
+  matMaskPorcelain,
   matMaskPale,
   matMaskCracked,
   matStalkerCloth,
   matBruteCloth,
+  matEliteCrimson,
   matDogeCrimson,
+  matShadowCloak,
+  matFerrymanTattered,
+  matBonePale,
   matErmine,
   matStoneLight,
   matStoneDark,
@@ -15817,10 +15943,18 @@ for (const m of [
   matPalazzoTerra,
   matPalazzoCream,
   matWoodDark,
+  matWaxSealCrimson,
+  matCipherCyan,
+  matCipherViolet,
   matWater,
   matCanalWater,
   matEyes,
-  matEyeSocket
+  matEyesRed,
+  matEyesViolet,
+  matEyeSocket,
+  matRemyCapeFiligree,
+  matDogeCapeFiligree,
+  matShadowCapeFiligree
 ]) {
   m.userData.shared = true;
 }
@@ -15863,74 +15997,209 @@ function latheGeometry(profile, segments = 24) {
 }
 
 // systems/weapons.ts
-var bladeShape = new Ki();
-bladeShape.moveTo(-0.42, 0.08);
-bladeShape.quadraticCurveTo(0.1, 0.12, 0.43, 0);
-bladeShape.quadraticCurveTo(0.1, -0.06, -0.42, -0.06);
-bladeShape.closePath();
-var geoBlade = new qo(bladeShape);
-geoBlade.rotateX(-Math.PI / 2);
-var geoPulse = new Xo(0.92, 1, 48);
-var geoBellRing = new Xo(0.8, 1, 48);
-var geoBell = latheGeometry([
-  [1e-3, 0],
-  [0.22, 0],
-  [0.26, 0.04],
-  [0.24, 0.12],
-  [0.2, 0.22],
-  [0.16, 0.3],
-  [0.1, 0.36],
-  [0.12, 0.4],
-  [1e-3, 0.44]
-], 16);
-var geoPuddle = new Do(1, 20);
-geoPuddle.rotateX(-Math.PI / 2);
-var matBlade = new Vr({
-  color: 13159634,
-  roughness: 0.25,
-  metalness: 0.9,
-  side: Un
+var stilettoBladeShape = new Ki();
+stilettoBladeShape.moveTo(0, 0.52);
+stilettoBladeShape.lineTo(0.065, 0.08);
+stilettoBladeShape.lineTo(0.035, -0.02);
+stilettoBladeShape.lineTo(-0.035, -0.02);
+stilettoBladeShape.lineTo(-0.065, 0.08);
+stilettoBladeShape.closePath();
+var geoStilettoBlade = new Go(stilettoBladeShape, {
+  depth: 0.02,
+  bevelEnabled: true,
+  bevelThickness: 8e-3,
+  bevelSize: 8e-3,
+  bevelSegments: 2
 });
-var matTempestBlade = new Vr({
-  color: 8377599,
-  roughness: 0.2,
-  metalness: 0.85,
-  emissive: 1722986,
-  emissiveIntensity: 0.8,
-  side: Un
+geoStilettoBlade.center();
+geoStilettoBlade.rotateX(Math.PI / 2);
+var geoCrossguard = new Ji(0.32, 0.035, 0.05);
+var geoHilt = new wr(0.024, 0.028, 0.18, 8);
+geoHilt.rotateX(Math.PI / 2);
+var geoPommel = new Or(0.045, 0);
+var geoTempestOrbitRing = new Xo(0.96, 1, 64);
+geoTempestOrbitRing.rotateX(-Math.PI / 2);
+var geoPulse = new Xo(0.9, 1, 48);
+geoPulse.rotateX(-Math.PI / 2);
+var flareShape = new Ki();
+var RAYS = 12;
+for (let i = 0; i < RAYS * 2; i++) {
+  const angle = i / (RAYS * 2) * Math.PI * 2;
+  const r = i % 2 === 0 ? 1 : 0.72;
+  const x = Math.cos(angle) * r;
+  const y = Math.sin(angle) * r;
+  if (i === 0) flareShape.moveTo(x, y);
+  else flareShape.lineTo(x, y);
+}
+flareShape.closePath();
+var flareHole = new $i();
+flareHole.absarc(0, 0, 0.58, 0, Math.PI * 2, true);
+flareShape.holes.push(flareHole);
+var geoSolarFlare = new qo(flareShape);
+geoSolarFlare.rotateX(-Math.PI / 2);
+var geoBellBody = latheGeometry(
+  [
+    [1e-3, 0],
+    [0.24, 0],
+    [0.28, 0.04],
+    [0.25, 0.12],
+    [0.2, 0.24],
+    [0.16, 0.32],
+    [0.1, 0.38],
+    [0.13, 0.42],
+    [1e-3, 0.46]
+  ],
+  20
+);
+var geoBellYoke = new Ji(0.34, 0.06, 0.08);
+var geoBellClapper = new Br(0.055, 10, 8);
+var geoBellCrown = new Zo(0.06, 0.016, 8, 16);
+var geoBellRingOuter = new Xo(0.84, 1, 56);
+geoBellRingOuter.rotateX(-Math.PI / 2);
+var geoBellRingInner = new Xo(0.66, 0.72, 56);
+geoBellRingInner.rotateX(-Math.PI / 2);
+var puddleShape = new Ki();
+var PUDDLE_PTS = 24;
+for (let i = 0; i < PUDDLE_PTS; i++) {
+  const a = i / PUDDLE_PTS * Math.PI * 2;
+  const wobble = 0.92 + 0.08 * Math.sin(a * 3) + 0.04 * Math.cos(a * 5);
+  const x = Math.cos(a) * wobble;
+  const y = Math.sin(a) * wobble;
+  if (i === 0) puddleShape.moveTo(x, y);
+  else puddleShape.lineTo(x, y);
+}
+puddleShape.closePath();
+var geoPuddleBase = new qo(puddleShape);
+geoPuddleBase.rotateX(-Math.PI / 2);
+var geoPuddleInnerRing = new Xo(0.55, 0.72, 24);
+geoPuddleInnerRing.rotateX(-Math.PI / 2);
+var geoBubble = new Br(0.06, 8, 6);
+var matBladeSteel = new Vr({
+  color: 14212582,
+  roughness: 0.22,
+  metalness: 0.92
+});
+var matTempestSteel = new Vr({
+  color: 9167103,
+  roughness: 0.18,
+  metalness: 0.88,
+  emissive: 1923970,
+  emissiveIntensity: 0.9
+});
+var matHiltVelvet = new Vr({
+  color: 2822680,
+  roughness: 0.7,
+  metalness: 0.1
+});
+var matGemCrimson = new Vr({
+  color: 12066104,
+  emissive: 5376020,
+  emissiveIntensity: 0.6,
+  roughness: 0.2
+});
+var matGemTempest = new Vr({
+  color: 3725055,
+  emissive: 818088,
+  emissiveIntensity: 1.1,
+  roughness: 0.15
+});
+var matTempestWake = new Ln({
+  color: 6211832,
+  transparent: true,
+  opacity: 0.28,
+  side: Un,
+  depthWrite: false
 });
 var matPulse = new Ln({
   color: 16757575,
   transparent: true,
   opacity: 0.45,
-  side: Un
+  side: Un,
+  depthWrite: false
 });
 var matFlarePulse = new Ln({
   color: 16771496,
   transparent: true,
-  opacity: 0.7,
-  side: Un
+  opacity: 0.75,
+  side: Un,
+  depthWrite: false
 });
 var matBellRing = new Ln({
   color: 14927205,
   transparent: true,
-  opacity: 0.6,
-  side: Un
+  opacity: 0.62,
+  side: Un,
+  depthWrite: false
 });
 var matDawnRing = new Ln({
-  color: 16767392,
+  color: 16769704,
   transparent: true,
-  opacity: 0.8,
-  side: Un
+  opacity: 0.85,
+  side: Un,
+  depthWrite: false
+});
+var matBellYoke = new Vr({
+  color: 3875862,
+  roughness: 0.75,
+  metalness: 0.1
 });
 var matPuddle = new Ln({
-  color: 6983484,
+  color: 6128179,
   transparent: true,
-  opacity: 0.5,
-  side: Un
+  opacity: 0.52,
+  side: Un,
+  depthWrite: false
 });
-for (const g of [geoBlade, geoPulse, geoBellRing, geoBell, geoPuddle]) g.userData.shared = true;
-for (const m of [matBlade, matTempestBlade, matPulse, matFlarePulse, matBellRing, matDawnRing, matPuddle]) m.userData.shared = true;
+var matPuddleVein = new Ln({
+  color: 9356361,
+  transparent: true,
+  opacity: 0.45,
+  side: Un,
+  depthWrite: false
+});
+var matBubble = new Ln({
+  color: 10410325,
+  transparent: true,
+  opacity: 0.65
+});
+for (const g of [
+  geoStilettoBlade,
+  geoCrossguard,
+  geoHilt,
+  geoPommel,
+  geoTempestOrbitRing,
+  geoPulse,
+  geoSolarFlare,
+  geoBellBody,
+  geoBellYoke,
+  geoBellClapper,
+  geoBellCrown,
+  geoBellRingOuter,
+  geoBellRingInner,
+  geoPuddleBase,
+  geoPuddleInnerRing,
+  geoBubble
+]) {
+  g.userData.shared = true;
+}
+for (const m of [
+  matBladeSteel,
+  matTempestSteel,
+  matHiltVelvet,
+  matGemCrimson,
+  matGemTempest,
+  matTempestWake,
+  matPulse,
+  matFlarePulse,
+  matBellRing,
+  matDawnRing,
+  matBellYoke,
+  matPuddle,
+  matPuddleVein,
+  matBubble
+]) {
+  m.userData.shared = true;
+}
 function areaMult(state2) {
   return 1 + 0.08 * state2.sunLevel;
 }
@@ -15948,15 +16217,13 @@ var RING_LIFE = 0.6;
 var PUDDLE_TICK = 0.8;
 var Weapons = class {
   parent;
-  /** DESIGN-AURA.md: called on every Lantern Aura pulse (game-main wires
-   * it to the player's ring flash). Numbers are untouched — this is
-   * feedback only. */
   onPulse = null;
-  bladeMeshes = [];
-  /** 'tempest' once the blades evolve — the meshes are rebuilt in that style. */
+  bladeGroups = [];
   bladeStyle = "normal";
+  tempestWakeMesh = null;
   pulses = [];
-  bellMesh = null;
+  bellGroup = null;
+  bellClapper = null;
   bellSwing = 0;
   rings = [];
   pendingRings = [];
@@ -15965,53 +16232,134 @@ var Weapons = class {
   constructor(parent) {
     this.parent = parent;
     for (let i = 0; i < MAX_PUDDLES; i++) {
-      const mesh = new Se(geoPuddle, matPuddle.clone());
-      mesh.visible = false;
-      mesh.position.y = 0.06;
-      this.parent.add(mesh);
-      this.puddles.push({ mesh, active: false, age: 0, duration: 0, radius: 0, nextTick: 0, baseOpacity: 0.5 });
+      const group = new fi();
+      group.visible = false;
+      group.position.y = 0.055;
+      const baseMat = matPuddle.clone();
+      const baseMesh = new Se(geoPuddleBase, baseMat);
+      group.add(baseMesh);
+      const veinMat = matPuddleVein.clone();
+      const veinMesh = new Se(geoPuddleInnerRing, veinMat);
+      veinMesh.position.y = 5e-3;
+      group.add(veinMesh);
+      const bubbleMat = matBubble.clone();
+      const bubbles = [];
+      for (let b = 0; b < 3; b++) {
+        const bubble = new Se(geoBubble, bubbleMat);
+        const angle = b / 3 * Math.PI * 2 + 0.5;
+        bubble.position.set(Math.cos(angle) * 0.42, 0.03, Math.sin(angle) * 0.42);
+        group.add(bubble);
+        bubbles.push(bubble);
+      }
+      this.parent.add(group);
+      this.puddles.push({
+        group,
+        baseMat,
+        veinMesh,
+        veinMat,
+        bubbles,
+        bubbleMat,
+        active: false,
+        age: 0,
+        duration: 0,
+        radius: 0,
+        nextTick: 0,
+        baseOpacity: 0.52
+      });
     }
   }
-  /** Rebuilds the blade meshes when the blade count or style changes
-   * (Echo adds blades; Tempest Blades rebuilds them bigger and storm-blue). */
+  createStilettoMesh(tempest) {
+    const dagger = new fi();
+    const blade = new Se(
+      geoStilettoBlade,
+      tempest ? matTempestSteel : matBladeSteel
+    );
+    blade.position.z = 0.24;
+    dagger.add(blade);
+    const guard = new Se(geoCrossguard, matGold);
+    guard.position.z = -0.02;
+    dagger.add(guard);
+    const hilt = new Se(geoHilt, matHiltVelvet);
+    hilt.position.z = -0.12;
+    dagger.add(hilt);
+    const pommel = new Se(
+      geoPommel,
+      tempest ? matGemTempest : matGemCrimson
+    );
+    pommel.position.z = -0.23;
+    dagger.add(pommel);
+    return dagger;
+  }
+  /** Rebuilds the Venetian stiletto meshes when count or evolution style changes. */
   syncBlades(state2) {
     const style = state2.blades.evolved ? "tempest" : "normal";
     const want = state2.blades.owned ? state2.blades.evolved ? 4 : state2.blades.count + state2.echoLevel : 0;
     if (style !== this.bladeStyle) {
       this.bladeStyle = style;
-      for (const blade of this.bladeMeshes) this.parent.remove(blade);
-      this.bladeMeshes.length = 0;
+      for (const blade of this.bladeGroups) this.parent.remove(blade);
+      this.bladeGroups.length = 0;
     }
-    while (this.bladeMeshes.length < want) {
-      const blade = new Se(geoBlade, style === "tempest" ? matTempestBlade : matBlade);
-      if (style === "tempest") blade.scale.setScalar(1.5);
-      this.bladeMeshes.push(blade);
+    const bladeScale = (style === "tempest" ? 1.45 : 1) * (state2.blades.level >= 5 ? 1.25 : 1);
+    while (this.bladeGroups.length < want) {
+      const blade = this.createStilettoMesh(style === "tempest");
+      this.bladeGroups.push(blade);
       this.parent.add(blade);
     }
-    while (this.bladeMeshes.length > want) {
-      const blade = this.bladeMeshes.pop();
+    while (this.bladeGroups.length > want) {
+      const blade = this.bladeGroups.pop();
       if (blade) this.parent.remove(blade);
     }
+    for (const blade of this.bladeGroups) blade.scale.setScalar(bladeScale);
+    if (state2.blades.owned && style === "tempest") {
+      if (!this.tempestWakeMesh) {
+        this.tempestWakeMesh = new Se(geoTempestOrbitRing, matTempestWake);
+        this.tempestWakeMesh.position.y = 0.78;
+        this.parent.add(this.tempestWakeMesh);
+      }
+    } else if (this.tempestWakeMesh) {
+      this.parent.remove(this.tempestWakeMesh);
+      this.tempestWakeMesh = null;
+    }
   }
-  /** Creates (or removes) the brass bell above the player. */
+  /** Creates (or removes) the ornate Venetian brass bell above the player. */
   syncBell(state2) {
-    if (state2.bell.owned && !this.bellMesh) {
-      const bell = new Se(geoBell, matGold);
-      bell.castShadow = true;
-      this.bellMesh = bell;
-      this.parent.add(bell);
-    } else if (!state2.bell.owned && this.bellMesh) {
-      this.parent.remove(this.bellMesh);
-      this.bellMesh = null;
+    if (state2.bell.owned && !this.bellGroup) {
+      const group = new fi();
+      const body = new Se(geoBellBody, matGold);
+      body.castShadow = true;
+      group.add(body);
+      const yoke = new Se(geoBellYoke, matBellYoke);
+      yoke.position.y = 0.44;
+      group.add(yoke);
+      const crown = new Se(geoBellCrown, matGold);
+      crown.position.y = 0.49;
+      group.add(crown);
+      const clapper = new Se(geoBellClapper, matGold);
+      clapper.position.y = 0.04;
+      group.add(clapper);
+      this.bellClapper = clapper;
+      this.bellGroup = group;
+      this.parent.add(group);
+    } else if (!state2.bell.owned && this.bellGroup) {
+      this.parent.remove(this.bellGroup);
+      this.bellGroup = null;
+      this.bellClapper = null;
     }
   }
   spawnPulse(playerPos, radius, flare = false) {
-    const mesh = new Se(geoPulse, (flare ? matFlarePulse : matPulse).clone());
-    mesh.rotation.x = -Math.PI / 2;
+    const geo = flare ? geoSolarFlare : geoPulse;
+    const mat = (flare ? matFlarePulse : matPulse).clone();
+    const mesh = new Se(geo, mat);
     mesh.position.set(playerPos.x, 0.07, playerPos.z);
     mesh.scale.setScalar(0.2);
     this.parent.add(mesh);
-    this.pulses.push({ mesh, age: 0, radius, baseOpacity: flare ? 0.7 : 0.45 });
+    this.pulses.push({
+      mesh,
+      age: 0,
+      radius,
+      baseOpacity: flare ? 0.75 : 0.45,
+      isFlare: flare
+    });
   }
   updatePulses(dt) {
     for (let i = this.pulses.length - 1; i >= 0; i--) {
@@ -16024,17 +16372,39 @@ var Weapons = class {
         this.pulses.splice(i, 1);
         continue;
       }
-      pulse.mesh.scale.setScalar(0.2 + t * pulse.radius);
+      const ease = 1 - (1 - t) * (1 - t);
+      pulse.mesh.scale.setScalar(0.2 + ease * pulse.radius);
+      if (pulse.isFlare) {
+        pulse.mesh.rotation.y += dt * 1.8;
+      }
+      ;
       pulse.mesh.material.opacity = pulse.baseOpacity * (1 - t);
     }
   }
   spawnBellRing(cx2, cz, radius, damage, dawn = false) {
-    const mesh = new Se(geoBellRing, (dawn ? matDawnRing : matBellRing).clone());
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(cx2, 0.08, cz);
-    mesh.scale.setScalar(0.2);
-    this.parent.add(mesh);
-    this.rings.push({ mesh, age: 0, radius, damage, cx: cx2, cz, hit: /* @__PURE__ */ new Set() });
+    const group = new fi();
+    group.position.set(cx2, 0.08, cz);
+    group.scale.setScalar(0.2);
+    const outerMat = (dawn ? matDawnRing : matBellRing).clone();
+    const innerMat = (dawn ? matDawnRing : matBellRing).clone();
+    const baseOpacity = dawn ? 0.85 : 0.62;
+    const outerMesh = new Se(geoBellRingOuter, outerMat);
+    const innerMesh = new Se(geoBellRingInner, innerMat);
+    innerMesh.position.y = 5e-3;
+    group.add(outerMesh, innerMesh);
+    this.parent.add(group);
+    this.rings.push({
+      group,
+      outerMat,
+      innerMat,
+      age: 0,
+      radius,
+      damage,
+      cx: cx2,
+      cz,
+      baseOpacity,
+      hit: /* @__PURE__ */ new Set()
+    });
     this.bellSwing = 1;
   }
   damageInRing(ring, enemies2, boss2, killed) {
@@ -16043,7 +16413,7 @@ var Weapons = class {
       if (enemy.dead || ring.hit.has(enemy)) continue;
       const dx2 = enemy.group.position.x - ring.cx;
       const dz = enemy.group.position.z - ring.cz;
-      if (Math.abs(Math.sqrt(dx2 * dx2 + dz * dz) - r) < 0.6) {
+      if (Math.abs(Math.sqrt(dx2 * dx2 + dz * dz) - r) < 0.65) {
         ring.hit.add(enemy);
         if (enemy.takeDamage(ring.damage)) killed.push(enemy);
       }
@@ -16051,7 +16421,7 @@ var Weapons = class {
     if (boss2 && !boss2.dead && !ring.hit.has(boss2)) {
       const dx2 = boss2.group.position.x - ring.cx;
       const dz = boss2.group.position.z - ring.cz;
-      if (Math.abs(Math.sqrt(dx2 * dx2 + dz * dz) - r) < 1) {
+      if (Math.abs(Math.sqrt(dx2 * dx2 + dz * dz) - r) < 1.05) {
         ring.hit.add(boss2);
         if (boss2.takeDamage(ring.damage)) killed.push(boss2);
       }
@@ -16063,13 +16433,16 @@ var Weapons = class {
       ring.age += dt;
       const t = ring.age / RING_LIFE;
       if (t >= 1) {
-        this.parent.remove(ring.mesh);
-        ring.mesh.material.dispose();
+        this.parent.remove(ring.group);
+        ring.outerMat.dispose();
+        ring.innerMat.dispose();
         this.rings.splice(i, 1);
         continue;
       }
-      ring.mesh.scale.setScalar(0.2 + t * ring.radius);
-      ring.mesh.material.opacity = 0.6 * (1 - t);
+      ring.group.scale.setScalar(0.2 + t * ring.radius);
+      const fade = ring.baseOpacity * (1 - t);
+      ring.outerMat.opacity = fade;
+      ring.innerMat.opacity = fade * 0.65;
       this.damageInRing(ring, enemies2, boss2, killed);
     }
   }
@@ -16083,12 +16456,17 @@ var Weapons = class {
     puddle.duration = duration;
     puddle.radius = radius;
     puddle.nextTick = PUDDLE_TICK;
-    puddle.baseOpacity = tide ? 0.65 : 0.5;
-    puddle.mesh.material.color.setHex(tide ? 3811946 : 6983484);
-    puddle.mesh.position.set(x, 0.06, z);
-    puddle.mesh.scale.setScalar(radius);
-    puddle.mesh.visible = true;
-    puddle.mesh.material.opacity = puddle.baseOpacity;
+    puddle.baseOpacity = tide ? 0.68 : 0.52;
+    puddle.baseMat.color.setHex(tide ? 2758730 : 6128179);
+    puddle.veinMat.color.setHex(tide ? 10184447 : 9356361);
+    puddle.bubbleMat.color.setHex(tide ? 12754687 : 10410325);
+    puddle.baseMat.opacity = puddle.baseOpacity;
+    puddle.veinMat.opacity = puddle.baseOpacity * 0.85;
+    puddle.bubbleMat.opacity = puddle.baseOpacity * 1.1;
+    puddle.group.position.set(x, 0.055, z);
+    puddle.group.rotation.y = Math.random() * Math.PI * 2;
+    puddle.group.scale.setScalar(radius);
+    puddle.group.visible = true;
   }
   updatePuddles(dt, damage, enemies2, boss2, killed) {
     for (const puddle of this.puddles) {
@@ -16096,18 +16474,28 @@ var Weapons = class {
       puddle.age += dt;
       if (puddle.age >= puddle.duration) {
         puddle.active = false;
-        puddle.mesh.visible = false;
+        puddle.group.visible = false;
         continue;
       }
       const fade = Math.min(1, (puddle.duration - puddle.age) / 1);
-      puddle.mesh.material.opacity = puddle.baseOpacity * fade;
-      const breathe = 1 + 0.04 * Math.sin(puddle.age * 6);
-      puddle.mesh.scale.setScalar(puddle.radius * breathe);
+      puddle.baseMat.opacity = puddle.baseOpacity * fade;
+      puddle.veinMat.opacity = puddle.baseOpacity * 0.85 * fade;
+      puddle.bubbleMat.opacity = puddle.baseOpacity * 1.1 * fade;
+      const breathe = 1 + 0.045 * Math.sin(puddle.age * 5.5);
+      puddle.group.scale.setScalar(puddle.radius * breathe);
+      puddle.veinMesh.rotation.y += dt * 0.6;
+      for (let b = 0; b < puddle.bubbles.length; b++) {
+        const cycle = (puddle.age * 1.4 + b * 0.33) % 1;
+        const bubble = puddle.bubbles[b];
+        bubble.position.y = 0.02 + cycle * 0.09;
+        const s36 = Math.sin(cycle * Math.PI) * 1.1;
+        bubble.scale.setScalar(Math.max(0.01, s36));
+      }
       puddle.nextTick -= dt;
       if (puddle.nextTick > 0) continue;
       puddle.nextTick = PUDDLE_TICK;
-      const px2 = puddle.mesh.position.x;
-      const pz = puddle.mesh.position.z;
+      const px2 = puddle.group.position.x;
+      const pz = puddle.group.position.z;
       for (const enemy of enemies2) {
         if (enemy.dead) continue;
         const dx2 = enemy.group.position.x - px2;
@@ -16164,14 +16552,19 @@ var Weapons = class {
       blades.angle += dt * 3.5 * (blades.evolved ? 1.6 : 1);
       this.syncBlades(state2);
       const damage = (blades.damage + dmgBonus) * (blades.evolved ? 2 : 1) * ember;
-      const orbitRadius = blades.evolved ? 2.4 : blades.radius;
-      for (let i = 0; i < this.bladeMeshes.length; i++) {
-        const angle = blades.angle + i / this.bladeMeshes.length * Math.PI * 2;
+      const orbitRadius = (blades.evolved ? 2.4 : blades.radius) * (blades.level >= 5 ? 1.5 : 1);
+      if (this.tempestWakeMesh) {
+        this.tempestWakeMesh.position.set(playerPos.x, 0.78, playerPos.z);
+        this.tempestWakeMesh.scale.setScalar(orbitRadius);
+      }
+      for (let i = 0; i < this.bladeGroups.length; i++) {
+        const angle = blades.angle + i / this.bladeGroups.length * Math.PI * 2;
         const bx2 = playerPos.x + Math.cos(angle) * orbitRadius;
         const bz = playerPos.z + Math.sin(angle) * orbitRadius;
-        const mesh = this.bladeMeshes[i];
-        mesh.position.set(bx2, 0.8, bz);
+        const mesh = this.bladeGroups[i];
+        mesh.position.set(bx2, 0.82 + Math.sin(time * 6 + i) * 0.04, bz);
         mesh.rotation.y = -angle;
+        mesh.rotation.z = blades.evolved ? 0.25 : 0.14;
         for (const enemy of enemies2) {
           if (enemy.dead || time - enemy.lastBladeHit < 0.4) continue;
           const dx2 = enemy.group.position.x - bx2;
@@ -16214,14 +16607,28 @@ var Weapons = class {
         const pending = this.pendingRings[i];
         pending.delay -= dt;
         if (pending.delay <= 0) {
-          this.spawnBellRing(pending.cx, pending.cz, pending.radius, pending.damage, bell.evolved);
+          this.spawnBellRing(
+            pending.cx,
+            pending.cz,
+            pending.radius,
+            pending.damage,
+            bell.evolved
+          );
           this.pendingRings.splice(i, 1);
         }
       }
-      if (this.bellMesh) {
+      if (this.bellGroup) {
         this.bellSwing = Math.max(0, this.bellSwing - dt * 2);
-        this.bellMesh.position.set(playerPos.x, 2.3, playerPos.z);
-        this.bellMesh.rotation.z = Math.sin(time * 2) * 0.1 + Math.sin(time * 13) * 0.25 * this.bellSwing;
+        const swingAngle = Math.sin(time * 2) * 0.1 + Math.sin(time * 14) * 0.28 * this.bellSwing;
+        this.bellGroup.position.set(
+          playerPos.x,
+          2.28 + Math.sin(time * 3) * 0.04,
+          playerPos.z
+        );
+        this.bellGroup.rotation.z = swingAngle;
+        if (this.bellClapper) {
+          this.bellClapper.position.x = -Math.sin(swingAngle) * 0.08;
+        }
       }
     }
     if (state2.plague.owned) {
@@ -16238,7 +16645,13 @@ var Weapons = class {
           plague.evolved
         );
       }
-      this.updatePuddles(dt, (plague.damage + dmgBonus) * (plague.evolved ? 2 : 1) * ember, enemies2, boss2, killed);
+      this.updatePuddles(
+        dt,
+        (plague.damage + dmgBonus) * (plague.evolved ? 2 : 1) * ember,
+        enemies2,
+        boss2,
+        killed
+      );
     }
     this.lastPos.copy(playerPos);
     return killed;
@@ -16260,7 +16673,7 @@ var SFX_FILES = {
   whisper: "assets/audio/whisper.ogg"
 };
 var MUSIC_FILE = "assets/audio/ambient-night.ogg";
-var MUSIC_GAIN = 0.5;
+var MUSIC_GAIN = 0.22;
 var AudioEngine = class {
   sound = null;
   buffers = /* @__PURE__ */ new Map();
@@ -16314,14 +16727,14 @@ var AudioEngine = class {
     return this.loadPromise;
   }
   playSfx(key, opts = {}) {
-    const now = performance.now();
-    const min = opts.minIntervalMs ?? 0;
-    if (min > 0 && now - (this.lastPlayed.get(key) ?? -Infinity) < min) return;
-    this.lastPlayed.set(key, now);
     void this.ensureLoaded().then(() => {
       const buf = this.buffers.get(key);
       const sound2 = this.sound;
       if (!buf || !sound2 || sound2.context.state !== "running") return;
+      const now = performance.now();
+      const min = opts.minIntervalMs ?? 0;
+      if (min > 0 && now - (this.lastPlayed.get(key) ?? -Infinity) < min) return;
+      this.lastPlayed.set(key, now);
       const src = sound2.context.createBufferSource();
       src.buffer = buf;
       src.playbackRate.value = opts.rate ?? 1;
@@ -16357,7 +16770,11 @@ var AudioEngine = class {
     src.loop = true;
     const gain = sound2.context.createGain();
     gain.gain.value = MUSIC_GAIN;
-    src.connect(gain);
+    const filter = sound2.context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 1400;
+    src.connect(filter);
+    filter.connect(gain);
     gain.connect(sound2.music);
     src.start();
     this.musicSource = src;
@@ -16543,775 +16960,325 @@ function mergeAttributes(attributes) {
   return result;
 }
 
-// ../tmp/venice-probe/squashfs-root/resources/game-toolkit/engine/addons/geometries/RoundedBoxGeometry.js
-var _tempNormal = new C();
-function getUv(faceDirVector, normal, uvAxis, projectionAxis, radius, sideLength) {
-  const totArcLength = 2 * Math.PI * radius / 4;
-  const centerLength = Math.max(sideLength - 2 * radius, 0);
-  const halfArc = Math.PI / 4;
-  _tempNormal.copy(normal);
-  _tempNormal[projectionAxis] = 0;
-  _tempNormal.normalize();
-  const arcUvRatio = 0.5 * totArcLength / (totArcLength + centerLength);
-  const arcAngleRatio = 1 - _tempNormal.angleTo(faceDirVector) / halfArc;
-  if (Math.sign(_tempNormal[uvAxis]) === 1) {
-    return arcAngleRatio * arcUvRatio;
-  } else {
-    const lenUv = centerLength / (totArcLength + centerLength);
-    return lenUv + arcUvRatio + arcUvRatio * (1 - arcAngleRatio);
+// objects/arena.ts
+var BOUNDS = {
+  minX: -22,
+  maxX: 22,
+  minZ: -13,
+  maxZ: 13
+};
+var CANAL_Z = 15.8;
+function buildVenetianFloorTexture() {
+  const size = 1024;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#4e5563";
+  ctx.fillRect(0, 0, size, size);
+  const cell = 64;
+  for (let y = 0; y < size; y += cell) {
+    for (let x = 0; x < size; x += cell) {
+      const ix2 = x / cell | 0;
+      const iy2 = y / cell | 0;
+      const checker = (ix2 + iy2) % 2 === 0;
+      const v = (ix2 * 73856093 ^ iy2 * 19349663) >>> 0;
+      const tone = v % 10 - 5;
+      ctx.fillStyle = checker ? `rgb(${112 + tone}, ${116 + tone}, ${124 + tone})` : `rgb(${84 + tone}, ${86 + tone}, ${96 + tone})`;
+      ctx.fillRect(x + 2, y + 2, cell - 4, cell - 4);
+      ctx.fillStyle = "rgba(227, 184, 87, 0.14)";
+      ctx.beginPath();
+      ctx.moveTo(x, y - 5);
+      ctx.lineTo(x + 5, y);
+      ctx.lineTo(x, y + 5);
+      ctx.lineTo(x - 5, y);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
+  ctx.strokeStyle = "rgba(227, 184, 87, 0.18)";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, 180, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, 155, 0, Math.PI * 2);
+  ctx.stroke();
+  const tex = new Th(canvas);
+  tex.wrapS = dr;
+  tex.wrapT = dr;
+  tex.repeat.set(6, 4);
+  tex.anisotropy = 4;
+  tex.userData.shared = true;
+  return tex;
 }
-var RoundedBoxGeometry = class _RoundedBoxGeometry extends Ji {
-  /**
-   * Constructs a new rounded box geometry.
-   *
-   * @param {number} [width=1] - The width. That is, the length of the edges parallel to the X axis.
-   * @param {number} [height=1] - The height. That is, the length of the edges parallel to the Y axis.
-   * @param {number} [depth=1] - The depth. That is, the length of the edges parallel to the Z axis.
-   * @param {number} [segments=2] - Number of segments that form the rounded corners.
-   * @param {number} [radius=0.1] - The radius of the rounded corners.
-   */
-  constructor(width = 1, height = 1, depth = 1, segments = 2, radius = 0.1) {
-    const totalSegments = segments * 2 + 1;
-    radius = Math.min(width / 2, height / 2, depth / 2, radius);
-    super(1, 1, 1, totalSegments, totalSegments, totalSegments);
-    this.type = "RoundedBoxGeometry";
-    this.parameters = {
-      width,
-      height,
-      depth,
-      segments,
-      radius
-    };
-    if (totalSegments === 1) return;
-    const geometry2 = this.toNonIndexed();
-    this.index = null;
-    this.attributes.position = geometry2.attributes.position;
-    this.attributes.normal = geometry2.attributes.normal;
-    this.attributes.uv = geometry2.attributes.uv;
-    const position = new C();
-    const normal = new C();
-    const box = new C(width, height, depth).divideScalar(2).subScalar(radius);
-    const positions = this.attributes.position.array;
-    const normals = this.attributes.normal.array;
-    const uvs = this.attributes.uv.array;
-    const faceTris = positions.length / 6;
-    const faceDirVector = new C();
-    const halfSegmentSize = 0.5 / totalSegments;
-    for (let i = 0, j = 0; i < positions.length; i += 3, j += 2) {
-      position.fromArray(positions, i);
-      normal.copy(position);
-      normal.x -= Math.sign(normal.x) * halfSegmentSize;
-      normal.y -= Math.sign(normal.y) * halfSegmentSize;
-      normal.z -= Math.sign(normal.z) * halfSegmentSize;
-      normal.normalize();
-      positions[i + 0] = box.x * Math.sign(position.x) + normal.x * radius;
-      positions[i + 1] = box.y * Math.sign(position.y) + normal.y * radius;
-      positions[i + 2] = box.z * Math.sign(position.z) + normal.z * radius;
-      normals[i + 0] = normal.x;
-      normals[i + 1] = normal.y;
-      normals[i + 2] = normal.z;
-      const side = Math.floor(i / faceTris);
-      switch (side) {
-        case 0:
-          faceDirVector.set(1, 0, 0);
-          uvs[j + 0] = getUv(faceDirVector, normal, "z", "y", radius, depth);
-          uvs[j + 1] = 1 - getUv(faceDirVector, normal, "y", "z", radius, height);
-          break;
-        case 1:
-          faceDirVector.set(-1, 0, 0);
-          uvs[j + 0] = 1 - getUv(faceDirVector, normal, "z", "y", radius, depth);
-          uvs[j + 1] = 1 - getUv(faceDirVector, normal, "y", "z", radius, height);
-          break;
-        case 2:
-          faceDirVector.set(0, 1, 0);
-          uvs[j + 0] = 1 - getUv(faceDirVector, normal, "x", "z", radius, width);
-          uvs[j + 1] = getUv(faceDirVector, normal, "z", "x", radius, depth);
-          break;
-        case 3:
-          faceDirVector.set(0, -1, 0);
-          uvs[j + 0] = 1 - getUv(faceDirVector, normal, "x", "z", radius, width);
-          uvs[j + 1] = 1 - getUv(faceDirVector, normal, "z", "x", radius, depth);
-          break;
-        case 4:
-          faceDirVector.set(0, 0, 1);
-          uvs[j + 0] = 1 - getUv(faceDirVector, normal, "x", "y", radius, width);
-          uvs[j + 1] = 1 - getUv(faceDirVector, normal, "y", "x", radius, height);
-          break;
-        case 5:
-          faceDirVector.set(0, 0, -1);
-          uvs[j + 0] = getUv(faceDirVector, normal, "x", "y", radius, width);
-          uvs[j + 1] = 1 - getUv(faceDirVector, normal, "y", "x", radius, height);
-          break;
+var matFloor = new Vr({
+  map: buildVenetianFloorTexture(),
+  roughness: 0.85,
+  metalness: 0.08
+});
+matFloor.userData.shared = true;
+function addBox(list, w, h, d, x, y, z, rx2 = 0, ry2 = 0, rz = 0) {
+  const g = new Ji(w, h, d).toNonIndexed();
+  g.deleteAttribute("uv");
+  if (rx2 !== 0) g.rotateX(rx2);
+  if (ry2 !== 0) g.rotateY(ry2);
+  if (rz !== 0) g.rotateZ(rz);
+  g.translate(x, y, z);
+  list.push(g);
+}
+function addCyl(list, rt, rb, h, seg, x, y, z, rx2 = 0, ry2 = 0, rz = 0) {
+  const g = new wr(rt, rb, h, seg).toNonIndexed();
+  g.deleteAttribute("uv");
+  if (rx2 !== 0) g.rotateX(rx2);
+  if (ry2 !== 0) g.rotateY(ry2);
+  if (rz !== 0) g.rotateZ(rz);
+  g.translate(x, y, z);
+  list.push(g);
+}
+function pushMerged(parent, parts, material, castShadow = true, receiveShadow = true) {
+  if (parts.length === 0) return;
+  const merged = mergeGeometries(parts, false);
+  for (const p of parts) p.dispose();
+  if (!merged) return;
+  const mesh = new Se(merged, material);
+  mesh.castShadow = castShadow;
+  mesh.receiveShadow = receiveShadow;
+  parent.add(mesh);
+}
+var geoPost = latheGeometry([
+  [0, 0],
+  [0.22, 0],
+  [0.2, 0.25],
+  [0.1, 0.45],
+  [0.06, 2.3],
+  [0.14, 2.42],
+  [0.18, 2.6],
+  [0.16, 2.85],
+  [0.06, 3.05],
+  [0, 3.12]
+], 12);
+var geoLanternGlow = new wr(0.11, 0.1, 0.34, 8);
+var geoMooringFinial = new Br(0.13, 10, 8);
+var geoWellMask = new Do(0.28, 12);
+geoLanternGlow.userData.shared = true;
+geoMooringFinial.userData.shared = true;
+geoWellMask.userData.shared = true;
+function buildArena(parent) {
+  const group = new fi();
+  const floor = new Se(new Os(54, 34), matFloor);
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  group.add(floor);
+  const water = new Se(new Os(140, 26), matCanalWater);
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(0, -0.35, CANAL_Z + 11);
+  group.add(water);
+  const stoneLight = [];
+  const stoneDark = [];
+  const palazzoWarm = [];
+  const palazzoTerra = [];
+  const palazzoCream = [];
+  const woodDark = [];
+  const crimsonAccent = [];
+  const goldAccent = [];
+  addBox(stoneLight, 56, 0.9, 1.3, 0, 0.1, CANAL_Z - 0.5);
+  for (let x = -24; x <= 24; x += 4.8) {
+    addCyl(stoneLight, 0.22, 0.28, 0.72, 10, x, 0.75, CANAL_Z - 0.5);
+    addCyl(goldAccent, 0.18, 0.2, 0.1, 10, x, 1.14, CANAL_Z - 0.5);
+  }
+  const palinaXs = [-19.5, -13, -7.2, 7.2, 13, 19.5];
+  for (const px2 of palinaXs) {
+    const pz = CANAL_Z + 2.4 + Math.abs(px2 % 3) * 0.4;
+    addCyl(woodDark, 0.11, 0.13, 3.8, 10, px2, 1.4, pz, 0.04, 0, -0.03);
+    addCyl(crimsonAccent, 0.122, 0.122, 0.42, 10, px2, 1.5, pz, 0.04, 0, -0.03);
+    addCyl(crimsonAccent, 0.122, 0.122, 0.42, 10, px2, 2.35, pz, 0.04, 0, -0.03);
+    addCyl(goldAccent, 0.128, 0.128, 0.14, 10, px2, 2.95, pz, 0.04, 0, -0.03);
+    const finial = new Se(geoMooringFinial, matGold);
+    finial.position.set(px2 - 0.05, 3.34, pz + 0.07);
+    group.add(finial);
+  }
+  const wx2 = -15.5;
+  const wz = -5.5;
+  addCyl(stoneLight, 1.35, 1.45, 0.18, 16, wx2, 0.09, wz);
+  addCyl(stoneLight, 0.92, 0.86, 0.95, 12, wx2, 0.65, wz);
+  addCyl(stoneDark, 0.74, 0.74, 0.98, 12, wx2, 0.66, wz);
+  addCyl(goldAccent, 0.96, 0.96, 0.08, 12, wx2, 1.12, wz);
+  addCyl(stoneDark, 0.045, 0.045, 1.85, 8, wx2 - 0.82, 1.95, wz);
+  addCyl(stoneDark, 0.045, 0.045, 1.85, 8, wx2 + 0.82, 1.95, wz);
+  addBox(stoneDark, 1.72, 0.08, 0.08, wx2, 2.86, wz);
+  const wellMask = new Se(geoWellMask, matMaskPorcelain);
+  wellMask.position.set(wx2, 0.68, wz + 0.91);
+  group.add(wellMask);
+  const bz = CANAL_Z + 2.4;
+  for (let i = -3; i <= 3; i++) {
+    const bx2 = i * 1.15;
+    const arch = Math.cos(i / 3 * (Math.PI / 2)) * 1.25;
+    addBox(stoneLight, 1.25, 0.5, 4.4, bx2, 0.35 + arch, bz);
+    for (const side of [-2.05, 2.05]) {
+      addBox(stoneLight, 0.45, 0.95, 0.35, bx2, 1 + arch, bz + side);
+      addBox(goldAccent, 1.25, 0.12, 0.46, bx2, 1.52 + arch, bz + side);
+    }
+  }
+  const palazzi = [
+    { x: -17.5, z: -17.5, w: 9.5, h: 11, d: 6, tone: "warm" },
+    { x: -6.5, z: -18.5, w: 11, h: 13.5, d: 6.5, tone: "terra" },
+    { x: 5.5, z: -17.5, w: 9, h: 10.5, d: 6, tone: "cream" },
+    { x: 16.5, z: -18, w: 10.5, h: 16, d: 6.5, tone: "warm", tower: true },
+    { x: -27, z: -9, w: 6, h: 11.5, d: 9, tone: "cream" },
+    { x: -27.5, z: 2.5, w: 6, h: 9.5, d: 10, tone: "terra" },
+    { x: -27, z: 12, w: 6, h: 10, d: 6, tone: "warm" },
+    { x: 27, z: -9, w: 6, h: 12, d: 9, tone: "terra" },
+    { x: 27.5, z: 2, w: 6, h: 10.5, d: 10, tone: "warm" },
+    { x: 27, z: 12, w: 6, h: 9, d: 6, tone: "cream" },
+    { x: -19, z: 28, w: 12, h: 11, d: 6, tone: "warm" },
+    { x: -6, z: 29, w: 11, h: 13, d: 6, tone: "cream" },
+    { x: 8, z: 28.5, w: 12, h: 10, d: 6, tone: "terra" },
+    { x: 20, z: 29, w: 10, h: 12, d: 6, tone: "warm" }
+  ];
+  for (const p of palazzi) {
+    const bucket = p.tone === "warm" ? palazzoWarm : p.tone === "terra" ? palazzoTerra : palazzoCream;
+    addBox(bucket, p.w, p.h, p.d, p.x, p.h / 2, p.z);
+    addBox(stoneLight, p.w + 0.5, 0.45, p.d + 0.5, p.x, p.h + 0.2, p.z);
+    addBox(goldAccent, p.w + 0.3, 0.14, p.d + 0.3, p.x, p.h * 0.52, p.z);
+    addBox(stoneDark, p.w + 0.3, 0.9, p.d + 0.3, p.x, 0.45, p.z);
+    if (p.tower) {
+      addBox(stoneLight, 4.4, 3.6, 4.4, p.x, p.h + 1.8, p.z);
+      addBox(stoneDark, 2.4, 2.4, 4.6, p.x, p.h + 1.8, p.z);
+      addBox(stoneDark, 4.6, 2.4, 2.4, p.x, p.h + 1.8, p.z);
+      addCyl(palazzoTerra, 0.1, 3.2, 4.4, 4, p.x, p.h + 5.8, p.z, 0, Math.PI / 4, 0);
+      addCyl(goldAccent, 0.28, 0.28, 0.55, 10, p.x, p.h + 8.2, p.z);
+    }
+    if (Math.abs(p.z) > 15) {
+      const faceZ = p.z < 0 ? p.z + p.d / 2 + 0.05 : p.z - p.d / 2 - 0.05;
+      const cols = Math.max(2, Math.floor(p.w / 3.2));
+      for (let row = 0; row < 2; row++) {
+        const wy2 = 3.4 + row * 3.8;
+        if (wy2 + 1.4 > p.h) continue;
+        for (let c = 0; c < cols; c++) {
+          const wx22 = p.x - p.w / 2 + p.w / (cols + 1) * (c + 1);
+          addBox(stoneDark, 0.95, 1.85, 0.12, wx22, wy2, faceZ);
+          addBox(stoneLight, 1.25, 0.28, 0.25, wx22, wy2 + 1, faceZ);
+          addCyl(stoneLight, 0.05, 0.65, 0.45, 4, wx22, wy2 + 1.32, faceZ, 0, Math.PI / 4, 0);
+        }
       }
     }
   }
-  /**
-   * Factory method for creating an instance of this class from the given
-   * JSON object.
-   *
-   * @param {Object} data - A JSON object representing the serialized geometry.
-   * @returns {RoundedBoxGeometry} A new instance.
-   */
-  static fromJSON(data) {
-    return new _RoundedBoxGeometry(
-      data.width,
-      data.height,
-      data.depth,
-      data.segments,
-      data.radius
-    );
-  }
-};
-
-// objects/arena.ts
-function merged(parts) {
-  const clones = parts.map(({ geo, matrix }) => geo.clone().applyMatrix4(matrix));
-  const out = mergeGeometries(clones, false);
-  if (!out) throw new Error("arena merge failed: incompatible geometries");
-  for (const c of clones) c.dispose();
-  return out;
-}
-function placed(geo, x, y, z, rot = [0, 0, 0], scale = [1, 1, 1]) {
-  const matrix = new Ht().compose(
-    new C(x, y, z),
-    new Fe().setFromEuler(new yn(rot[0], rot[1], rot[2])),
-    new C(scale[0], scale[1], scale[2])
-  );
-  return { geo, matrix };
-}
-var geoPlane = new Os(46, 48);
-var geoCanal = new Os(46, 3);
-var geoStreak = new Os(12, 0.35);
-var geoPalazzo = new RoundedBoxGeometry(1, 1, 1, 3, 0.08);
-var geoParapet = new RoundedBoxGeometry(1, 1, 1, 2, 0.06);
-var geoCornice = new Ji(1, 0.25, 1);
-var geoChimney = latheGeometry([
-  [1e-3, 0],
-  [0.16, 0],
-  [0.2, 0.08],
-  [0.14, 0.28],
-  [0.18, 0.42],
-  [0.24, 0.48],
-  [0.24, 0.55],
-  [1e-3, 0.55]
-]);
-var geoCypress = new Cr(0.55, 2.6, 10);
-var geoCypressTrunk = new wr(0.09, 0.12, 0.5, 8);
-var geoCampanileShaft = new RoundedBoxGeometry(1, 1, 1, 2, 0.05);
-var geoCampanileBelfry = new Ji(1, 1, 1);
-var geoCampanileSpire = new Cr(1, 1, 4);
-var geoCampanileBall = new Br(0.18, 10, 8);
-var geoArchRound = (() => {
-  const s36 = new Ki();
-  s36.moveTo(-0.4, 0);
-  s36.lineTo(-0.4, 1.3);
-  s36.absarc(0, 1.3, 0.4, Math.PI, 0, true);
-  s36.lineTo(0.4, 0);
-  s36.closePath();
-  return new Go(s36, { depth: 0.15, bevelEnabled: false, curveSegments: 12 });
-})();
-var geoSpire = new Cr(0.22, 0.9, 8);
-var geoMerlon = new Ji(0.32, 0.5, 0.32);
-var geoSlab = new Ji(1, 1, 1);
-var hullShape = new Ki();
-hullShape.moveTo(-3.2, 0.12);
-hullShape.lineTo(-2.6, 0.12);
-hullShape.quadraticCurveTo(-3.3, 0.35, -3.35, 0.85);
-hullShape.lineTo(-3.15, 0.85);
-hullShape.quadraticCurveTo(-2.9, 0.3, -2.4, 0.28);
-hullShape.lineTo(2.4, 0.28);
-hullShape.quadraticCurveTo(2.9, 0.3, 3.15, 0.85);
-hullShape.lineTo(3.35, 0.85);
-hullShape.quadraticCurveTo(3.3, 0.35, 2.6, 0.12);
-hullShape.lineTo(3.2, 0.12);
-hullShape.quadraticCurveTo(0, -0.08, -3.2, 0.12);
-hullShape.closePath();
-var geoGondolaHull = new Go(hullShape, {
-  depth: 1,
-  bevelEnabled: true,
-  bevelThickness: 0.08,
-  bevelSize: 0.08,
-  bevelSegments: 2,
-  curveSegments: 12
-});
-geoGondolaHull.translate(0, 0, -0.5);
-var geoGunwale = new Ji(5, 0.14, 1.2);
-var geoGondolier = latheGeometry([
-  [1e-3, 0],
-  [0.3, 0],
-  [0.34, 0.08],
-  [0.3, 0.3],
-  [0.24, 0.6],
-  [0.18, 0.8],
-  [1e-3, 0.9]
-]);
-var geoGondolierHead = new Br(0.2, 12, 10);
-var geoStrawHat = new Cr(0.3, 0.18, 12);
-var geoStrawBrim = new wr(0.42, 0.42, 0.04, 16);
-var geoOar = new wr(0.05, 0.05, 3.8, 6);
-var geoPole = new wr(0.09, 0.09, 2.4, 6);
-var geoBridgeArch = (() => {
-  const archShape = new Ki();
-  archShape.absarc(0, 0, 2.68, 0, Math.PI, false);
-  archShape.absarc(0, 0, 1.92, Math.PI, 0, true);
-  archShape.closePath();
-  const geo = new Go(archShape, {
-    depth: 4.6,
-    bevelEnabled: false,
-    curveSegments: 24
-  });
-  geo.rotateY(Math.PI / 2);
-  geo.translate(-2.3, 0, 0);
-  return geo;
-})();
-var geoBridgeDeck = (() => {
-  const deckShape = new Ki();
-  deckShape.absarc(0, 0, 2.9, 0, Math.PI, false);
-  deckShape.absarc(0, 0, 2.68, Math.PI, 0, true);
-  deckShape.closePath();
-  const geo = new Go(deckShape, {
-    depth: 4.6,
-    bevelEnabled: false,
-    curveSegments: 24
-  });
-  geo.rotateY(Math.PI / 2);
-  geo.translate(-2.3, 0, 0);
-  return geo;
-})();
-var geoBridgeBaluster = new Ji(0.09, 0.5, 0.09);
-var geoBridgeRailArc = new Zo(3.3, 0.07, 4, 20, Math.PI);
-var geoBridgeAbut = new Ji(5, 1.1, 1);
-var geoBridgeKey = new Ji(0.2, 0.5, 0.8);
-var geoBridgeDark = new Os(4.8, 3.4);
-var geoRing1 = new Xo(5.7, 6, 40);
-var geoRing2 = new Xo(9.15, 9.4, 40);
-var geoRing3 = new Xo(12, 12.25, 40);
-var geoWellDrum = latheGeometry([
-  [1e-3, 0],
-  [0.95, 0],
-  [1, 0.08],
-  [0.92, 0.25],
-  [0.85, 0.4],
-  [0.92, 0.55],
-  [1, 0.62],
-  [0.95, 0.68]
-]);
-var geoWellStep = new wr(1, 1, 0.12, 20);
-var geoWellRim = new Zo(0.95, 0.1, 8, 24);
-var geoWellWater = new Do(0.9, 16);
-var geoLampHead = new Br(0.16, 10, 8);
-var geoBricoleSleeve = new wr(0.11, 0.11, 0.12, 8);
-var geoGondolaSeat = new Ji(2, 0.15, 0.8);
-var windowShape = new Ki();
-windowShape.moveTo(-0.4, 0);
-windowShape.lineTo(-0.4, 1);
-windowShape.quadraticCurveTo(-0.42, 1.55, 0, 1.8);
-windowShape.quadraticCurveTo(0.42, 1.55, 0.4, 1);
-windowShape.lineTo(0.4, 0);
-windowShape.closePath();
-var geoWindow = new Go(windowShape, {
-  depth: 0.25,
-  bevelEnabled: false,
-  curveSegments: 12
-});
-var ferroShape = new Ki();
-ferroShape.moveTo(0, 0);
-ferroShape.lineTo(0, 0.55);
-ferroShape.lineTo(0.08, 0.55);
-ferroShape.lineTo(0.08, 0.9);
-ferroShape.lineTo(0.2, 0.9);
-ferroShape.lineTo(0.2, 0.62);
-ferroShape.lineTo(0.3, 0.62);
-ferroShape.lineTo(0.3, 0.9);
-ferroShape.lineTo(0.42, 0.9);
-ferroShape.lineTo(0.42, 0.62);
-ferroShape.lineTo(0.5, 0.62);
-ferroShape.lineTo(0.55, 0.35);
-ferroShape.lineTo(0.5, 0);
-ferroShape.closePath();
-var geoFerro = new qo(ferroShape);
-var matPiazza = new Vr({ color: 5858159, roughness: 0.95 });
-var matStreak = new Ln({ color: 14199114, transparent: true, opacity: 0.55 });
-var matGondola = new Vr({ color: 2304051, roughness: 0.8 });
-var matGunwale = new Vr({ color: 8883348, roughness: 0.6 });
-var matFerro = new Vr({
-  color: 13159634,
-  roughness: 0.35,
-  metalness: 0.7,
-  emissive: 8947848,
-  emissiveIntensity: 1
-});
-var matGondolierRed = new Vr({ color: 10695463, roughness: 0.95 });
-var matGondolierHead = new Vr({ color: 14211280, roughness: 0.7 });
-var matBricoleRed = new Vr({ color: 10695463, roughness: 0.9 });
-var matLampHead = new Vr({
-  color: 9071146,
-  emissive: 16757575,
-  emissiveIntensity: 2.5
-});
-var matStraw = new Vr({ color: 13215850, roughness: 0.9 });
-var matOar = new Vr({ color: 6967608, roughness: 0.9 });
-var matPole = new Vr({ color: 4864038, roughness: 0.9 });
-var matBridge = new Vr({ color: 12893352, roughness: 0.85 });
-var matBridgeStep = new Vr({ color: 13682868, roughness: 0.85 });
-var matBridgeDark = new Ln({ color: 660512 });
-var matRing = new Vr({ color: 6450296, roughness: 0.95 });
-var matWindowLit = new Vr({
-  color: 9071162,
-  emissive: 16757575,
-  emissiveIntensity: 1.5
-});
-var matWindowDim = new Vr({ color: 2897218, roughness: 0.8 });
-var matOchre = new Vr({ color: 13215850, roughness: 0.85 });
-var matChimney = new Vr({ color: 9067076, roughness: 0.9 });
-var matCypress = new Vr({ color: 2902570, roughness: 0.95 });
-var matCypressTrunk = new Vr({ color: 4864038, roughness: 0.9 });
-var matBrick = new Vr({ color: 9062968, roughness: 0.9 });
-var matSpire = new Vr({ color: 4881002, roughness: 0.6, metalness: 0.2 });
-var matMarble = new Vr({ color: 14209732, roughness: 0.85 });
-var matDogePink = new Vr({ color: 13082765, roughness: 0.85 });
-for (const g of [
-  geoPlane,
-  geoCanal,
-  geoStreak,
-  geoPalazzo,
-  geoParapet,
-  geoCornice,
-  geoChimney,
-  geoCypress,
-  geoCypressTrunk,
-  geoCampanileShaft,
-  geoCampanileBelfry,
-  geoCampanileSpire,
-  geoCampanileBall,
-  geoArchRound,
-  geoSpire,
-  geoMerlon,
-  geoSlab,
-  geoGondolaHull,
-  geoGunwale,
-  geoGondolier,
-  geoGondolierHead,
-  geoStrawHat,
-  geoStrawBrim,
-  geoOar,
-  geoPole,
-  geoBridgeArch,
-  geoBridgeDeck,
-  geoBridgeBaluster,
-  geoBridgeRailArc,
-  geoBridgeAbut,
-  geoBridgeKey,
-  geoBridgeDark,
-  geoRing1,
-  geoRing2,
-  geoRing3,
-  geoWellDrum,
-  geoWellStep,
-  geoWellRim,
-  geoWellWater,
-  geoLampHead,
-  geoBricoleSleeve,
-  geoGondolaSeat,
-  geoWindow,
-  geoFerro
-]) {
-  g.userData.shared = true;
-}
-for (const m of [
-  matPiazza,
-  matStreak,
-  matGondola,
-  matGunwale,
-  matFerro,
-  matGondolierRed,
-  matGondolierHead,
-  matStraw,
-  matOar,
-  matPole,
-  matBricoleRed,
-  matLampHead,
-  matBridge,
-  matBridgeStep,
-  matBridgeDark,
-  matRing,
-  matWindowLit,
-  matWindowDim,
-  matChimney,
-  matCypress,
-  matCypressTrunk,
-  matBrick,
-  matSpire,
-  matMarble,
-  matDogePink,
-  matOchre
-]) {
-  m.userData.shared = true;
-}
-var BOUNDS = { minX: -18, maxX: 18, minZ: -11, maxZ: 11 };
-function buildArena(parent) {
-  const piazza = new Se(geoPlane, matPiazza);
-  piazza.rotation.x = -Math.PI / 2;
-  piazza.position.set(0, 0, 4);
-  piazza.receiveShadow = true;
-  parent.add(piazza);
-  parent.add(new Se(merged([
-    placed(geoRing1, 0, 0.015, 0, [-Math.PI / 2, 0, 0]),
-    placed(geoRing2, 0, 0.015, 0, [-Math.PI / 2, 0, 0]),
-    placed(geoRing3, 0, 0.015, 0, [-Math.PI / 2, 0, 0])
-  ]), matRing));
-  parent.add(new Se(merged([
-    placed(geoWellStep, -7, 0.06, 5, [0, 0, 0], [1.35, 1, 1.35]),
-    placed(geoWellStep, -7, 0.18, 5, [0, 0, 0], [1.15, 1, 1.15])
-  ]), matMarble));
-  const well = new Se(geoWellDrum, matMarble);
-  well.position.set(-7, 0.24, 5);
-  parent.add(well);
-  const wellRim = new Se(geoWellRim, matMarble);
-  wellRim.rotation.x = Math.PI / 2;
-  wellRim.position.set(-7, 0.92, 5);
-  parent.add(wellRim);
-  const wellWater = new Se(geoWellWater, matWater);
-  wellWater.rotation.x = -Math.PI / 2;
-  wellWater.position.set(-7, 0.88, 5);
-  parent.add(wellWater);
-  const canal = new Se(geoCanal, matCanalWater);
-  canal.rotation.x = -Math.PI / 2;
-  canal.position.set(0, 0.02, -13.5);
-  parent.add(canal);
-  parent.add(new Se(merged([
-    placed(geoStreak, -6, 0.04, -13, [-Math.PI / 2, 0, 0], [1, 1, 1]),
-    placed(geoStreak, 10, 0.04, -14.2, [-Math.PI / 2, 0, 0], [8 / 12, 1, 1]),
-    placed(geoStreak, 2, 0.04, -12.6, [-Math.PI / 2, 0, 0], [0.6, 1, 1])
-  ]), matStreak));
-  const buildGondola = (cx2, cz, scale, gondolier) => {
-    const g = new fi();
-    const hull = new Se(geoGondolaHull, matGondola);
-    hull.position.y = 0.15;
-    g.add(hull);
-    const gunwale = new Se(geoGunwale, matGunwale);
-    gunwale.position.y = 0.48;
-    g.add(gunwale);
-    const seat = new Se(geoGondolaSeat, matGondolierRed);
-    seat.position.y = 0.42;
-    g.add(seat);
-    const ferro = new Se(geoFerro, matFerro);
-    ferro.scale.set(2.2, 2.2, 1);
-    ferro.position.set(3.45, 0.6, 0);
-    g.add(ferro);
-    if (gondolier) {
-      const body = new Se(geoGondolier, matGondolierRed);
-      body.position.set(-2.6, 0.5, 0);
-      g.add(body);
-      const head = new Se(geoGondolierHead, matGondolierHead);
-      head.position.set(-2.6, 1.5, 0);
-      g.add(head);
-      const brim = new Se(geoStrawBrim, matStraw);
-      brim.position.set(-2.6, 1.64, 0);
-      g.add(brim);
-      const hat = new Se(geoStrawHat, matStraw);
-      hat.position.set(-2.6, 1.73, 0);
-      g.add(hat);
-      const oar = new Se(geoOar, matOar);
-      oar.position.set(-2.2, 1.2, 0.9);
-      oar.rotation.x = -0.35;
-      oar.rotation.z = 0.15;
-      g.add(oar);
-    }
-    g.scale.setScalar(scale);
-    g.position.set(cx2, 0, cz);
-    parent.add(g);
-  };
-  buildGondola(5, -13.2, 1, true);
-  buildGondola(13.5, -14.1, 0.75, false);
-  parent.add(new Se(merged([
-    placed(geoPole, 0.5, 1, -14.3),
-    placed(geoPole, 10.5, 1, -14.3),
-    placed(geoPole, 12, 1, -12.9)
-  ]), matPole));
-  parent.add(new Se(merged([
-    placed(geoBricoleSleeve, 0.5, 1.6, -14.3),
-    placed(geoBricoleSleeve, 0.5, 1.9, -14.3),
-    placed(geoBricoleSleeve, 10.5, 1.6, -14.3),
-    placed(geoBricoleSleeve, 10.5, 1.9, -14.3),
-    placed(geoBricoleSleeve, 12, 1.6, -12.9),
-    placed(geoBricoleSleeve, 12, 1.9, -12.9)
-  ]), matBricoleRed));
-  const BRIDGE_X = -8;
-  const BRIDGE_Z = -13.5;
-  const ARCH_R = 2.68;
-  const ARCH_Y = 0.35;
-  const arch = new Se(geoBridgeArch, matBridge);
-  arch.position.set(BRIDGE_X, ARCH_Y, BRIDGE_Z);
-  arch.castShadow = true;
-  parent.add(arch);
-  const deck = new Se(geoBridgeDeck, matBridge);
-  deck.position.set(BRIDGE_X, ARCH_Y, BRIDGE_Z);
-  deck.castShadow = true;
-  parent.add(deck);
-  parent.add(new Se(merged([
-    placed(geoBridgeKey, BRIDGE_X - 2.35, 2.8, BRIDGE_Z),
-    placed(geoBridgeKey, BRIDGE_X + 2.35, 2.8, BRIDGE_Z)
-  ]), matBridgeStep));
-  const balusterParts = [];
-  for (const dx2 of [-2.15, 2.15]) {
-    for (const deg of [15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165]) {
-      const th = deg * Math.PI / 180;
-      balusterParts.push(placed(
-        geoBridgeBaluster,
-        BRIDGE_X + dx2,
-        ARCH_Y + 2.79 * Math.sin(th) + 0.25,
-        BRIDGE_Z + 2.79 * Math.cos(th)
-      ));
+  pushMerged(group, stoneLight, matStoneLight);
+  pushMerged(group, stoneDark, matStoneDark);
+  pushMerged(group, palazzoWarm, matPalazzoWarm);
+  pushMerged(group, palazzoTerra, matPalazzoTerra);
+  pushMerged(group, palazzoCream, matPalazzoCream);
+  pushMerged(group, woodDark, matWoodDark);
+  pushMerged(group, crimsonAccent, matWaxSealCrimson);
+  pushMerged(group, goldAccent, matGold);
+  const posts = [
+    { x: -16, z: CANAL_Z - 0.5, lit: true },
+    { x: -5.4, z: CANAL_Z - 0.5, lit: true },
+    { x: 5.4, z: CANAL_Z - 0.5, lit: true },
+    { x: 16, z: CANAL_Z - 0.5, lit: true },
+    { x: -18, z: -11.5, lit: true },
+    { x: -5.5, z: -12, lit: false },
+    { x: 6.5, z: -12, lit: true },
+    { x: 18, z: -11.5, lit: false },
+    { x: -20.5, z: -2.5, lit: true },
+    { x: 20.5, z: -2.5, lit: false },
+    { x: -20.5, z: 7, lit: false },
+    { x: 20.5, z: 7, lit: true }
+  ];
+  for (const p of posts) {
+    const post = new Se(geoPost, matBrass);
+    post.position.set(p.x, 0, p.z);
+    post.castShadow = true;
+    group.add(post);
+    const core = new Se(geoLanternGlow, matLanternCore);
+    core.position.set(p.x, 2.72, p.z);
+    group.add(core);
+    const sprite = makeGlowSprite(16758876, 2.2, 0.5);
+    sprite.position.set(p.x, 2.72, p.z);
+    group.add(sprite);
+    if (p.lit) {
+      const light = new dl(16755015, 16, 15, 2);
+      light.position.set(p.x, 2.8, p.z);
+      group.add(light);
     }
   }
-  parent.add(new Se(merged(balusterParts), matBridge));
-  parent.add(new Se(merged([
-    placed(geoSlab, BRIDGE_X - 1.5, 3.48, BRIDGE_Z, [0, 0, 0], [1.45, 0.95, 2.2]),
-    placed(geoSlab, BRIDGE_X, 3.48, BRIDGE_Z, [0, 0, 0], [1.45, 0.95, 2.2]),
-    placed(geoSlab, BRIDGE_X + 1.5, 3.48, BRIDGE_Z, [0, 0, 0], [1.45, 0.95, 2.2]),
-    placed(geoCornice, BRIDGE_X, 4.01, BRIDGE_Z, [0, 0, 0], [4.5, 1, 2.5])
-  ]), matBridge));
-  parent.add(new Se(merged([
-    placed(geoArchRound, BRIDGE_X - 1.5, 3.4, BRIDGE_Z + 1.11, [0, 0, 0], [0.55, 0.65, 1]),
-    placed(geoArchRound, BRIDGE_X, 3.4, BRIDGE_Z + 1.11, [0, 0, 0], [0.55, 0.65, 1]),
-    placed(geoArchRound, BRIDGE_X + 1.5, 3.4, BRIDGE_Z + 1.11, [0, 0, 0], [0.55, 0.65, 1]),
-    placed(geoArchRound, BRIDGE_X + 2.23, 3.4, BRIDGE_Z, [0, Math.PI / 2, 0], [0.55, 0.65, 1]),
-    placed(geoArchRound, BRIDGE_X - 2.23, 3.4, BRIDGE_Z, [0, -Math.PI / 2, 0], [0.55, 0.65, 1])
-  ]), matWindowDim));
-  for (const dx2 of [-2.15, 2.15]) {
-    const rail = new Se(geoBridgeRailArc, matBridge);
-    rail.rotation.y = Math.PI / 2;
-    rail.position.set(BRIDGE_X + dx2, ARCH_Y, BRIDGE_Z);
-    parent.add(rail);
-  }
-  parent.add(new Se(merged([
-    placed(geoBridgeAbut, BRIDGE_X, 0.55, BRIDGE_Z - 2.6),
-    placed(geoBridgeAbut, BRIDGE_X, 0.55, BRIDGE_Z + 2.6)
-  ]), matBridge));
-  const bridgeDark = new Se(geoBridgeDark, matBridgeDark);
-  bridgeDark.rotation.x = -Math.PI / 2;
-  bridgeDark.position.set(BRIDGE_X, 0.03, BRIDGE_Z);
-  parent.add(bridgeDark);
-  const blocks = [
-    // x, z, width, depth, height
-    [-14, -18.5, 10, 4, 5],
-    [0, -18.5, 12, 4, 6],
-    [14, -18.5, 10, 4, 5],
-    [-21.5, 0, 4, 12, 6],
-    [-21.5, -10, 4, 6, 4],
-    [-21.5, 10, 4, 6, 5],
-    [21.5, -6, 4, 10, 5],
-    [21.5, 6, 4, 10, 6]
-  ];
-  const WARM_TONES = [matPalazzoWarm, matPalazzoTerra, matPalazzoCream];
-  const blockPartsByTone = [[], [], []];
-  blocks.forEach(([x, z, w, d, h], i) => {
-    blockPartsByTone[i % 3].push(placed(geoPalazzo, x, h / 2, z, [0, 0, 0], [w, h, d]));
-  });
-  for (let t = 0; t < 3; t++) {
-    parent.add(new Se(merged(blockPartsByTone[t]), WARM_TONES[t]));
-  }
-  const parapet = new Se(geoParapet, matStoneLight);
-  parapet.scale.set(38, 1, 0.8);
-  parapet.position.set(0, 0.5, 14.5);
-  parent.add(parapet);
-  const parapetCap = new Se(geoCornice, matStoneLight);
-  parapetCap.scale.set(38.4, 1, 1);
-  parapetCap.position.set(0, 1.05, 14.5);
-  parent.add(parapetCap);
-  parent.add(new Se(merged([
-    placed(geoCornice, -14, 5 + 0.12, -18.5, [0, 0, 0], [10.6, 1, 4.6])
-  ]), matStoneLight));
-  const windowPartsLit = [];
-  const windowPartsDim = [];
-  for (const [cx2, w] of [
-    [-14, 10]
-  ]) {
-    const half = w / 2;
-    const offsets = [-half + 1.5, 0, half - 1.5];
-    offsets.forEach((dx2, i) => {
-      const p = placed(geoWindow, cx2 + dx2, 3.2, -16.18);
-      if (i === 1) windowPartsLit.push(p);
-      else windowPartsDim.push(p);
-    });
-  }
-  parent.add(new Se(merged(windowPartsLit), matWindowLit));
-  parent.add(new Se(merged(windowPartsDim), matWindowDim));
-  parent.add(new Se(merged([
-    placed(geoChimney, -17, 5, -19.5, [0, 0, 0], [1.8, 1.8, 1.8]),
-    placed(geoChimney, -11, 5, -17.5, [0, 0, 0], [1.8, 1.8, 1.8]),
-    placed(geoChimney, 4.5, 6, -19.5, [0, 0, 0], [1.8, 1.8, 1.8]),
-    placed(geoChimney, 17, 5, -17.5, [0, 0, 0], [1.8, 1.8, 1.8]),
-    placed(geoChimney, 21.5, 5, -6, [0, 0, 0], [1.8, 1.8, 1.8]),
-    placed(geoChimney, 21.5, 6, 6, [0, 0, 0], [1.8, 1.8, 1.8]),
-    placed(geoChimney, -21.5, 6, 0, [0, 0, 0], [1.8, 1.8, 1.8]),
-    placed(geoChimney, -21.5, 5, 10, [0, 0, 0], [1.8, 1.8, 1.8])
-  ]), matChimney));
-  const cypressParts = [];
-  const cypressTrunkParts = [];
-  for (const [x, z, s36] of [[-13.5, -11.8, 1.2], [-2.5, -11.8, 1], [-19.5, 13, 1.2], [19.5, 13, 1.2]]) {
-    cypressTrunkParts.push(placed(geoCypressTrunk, x, 0.25, z, [0, 0, 0], [s36, s36, s36]));
-    cypressParts.push(placed(geoCypress, x, 0.5 + 1.3 * s36, z, [0, 0, 0], [s36, s36, s36]));
-  }
-  parent.add(new Se(merged(cypressParts), matCypress));
-  parent.add(new Se(merged(cypressTrunkParts), matCypressTrunk));
-  const CAMP_X = -20.5;
-  const CAMP_Z = -14;
-  const campShaft = new Se(geoCampanileShaft, matBrick);
-  campShaft.scale.set(3, 4.6, 3);
-  campShaft.position.set(CAMP_X, 2.3, CAMP_Z);
-  parent.add(campShaft);
-  parent.add(new Se(merged([
-    placed(geoCornice, CAMP_X, 4.72, CAMP_Z, [0, 0, 0], [3.2, 1, 3.2]),
-    placed(geoCampanileBelfry, CAMP_X, 5.35, CAMP_Z, [0, 0, 0], [3.4, 1, 3.4])
-  ]), matStoneLight));
-  parent.add(new Se(merged([
-    placed(geoWindow, CAMP_X - 0.8, 5, CAMP_Z + 1.71, [0, 0, 0], [0.5, 0.5, 0.5]),
-    placed(geoWindow, CAMP_X + 0.8, 5, CAMP_Z + 1.71, [0, 0, 0], [0.5, 0.5, 0.5])
-  ]), matWindowDim));
-  parent.add(new Se(merged([
-    placed(geoSlab, CAMP_X, 1.8, CAMP_Z + 1.51, [0, 0, 0], [0.18, 0.5, 0.1]),
-    placed(geoSlab, CAMP_X, 3, CAMP_Z + 1.51, [0, 0, 0], [0.18, 0.5, 0.1]),
-    placed(geoSlab, CAMP_X, 4.2, CAMP_Z + 1.51, [0, 0, 0], [0.18, 0.5, 0.1])
-  ]), matWindowDim));
-  const campSpire = new Se(geoCampanileSpire, matSpire);
-  campSpire.scale.set(2.6, 1.4, 2.6);
-  campSpire.rotation.y = Math.PI / 4;
-  campSpire.position.set(CAMP_X, 6.55, CAMP_Z);
-  parent.add(campSpire);
-  const campBall = new Se(geoCampanileBall, matFerro);
-  campBall.position.set(CAMP_X, 7.45, CAMP_Z);
-  parent.add(campBall);
-  const darkArchParts = [];
-  const goldArchParts = [];
-  parent.add(new Se(merged([
-    placed(geoSlab, 0, 3, -16.35, [0, 0, 0], [12, 6, 0.3])
-  ]), matMarble));
-  for (const dx2 of [-4.4, -2.2, 0, 2.2, 4.4]) {
-    darkArchParts.push(placed(geoWindow, dx2, 0, -16.18, [0, 0, 0], [1.8, 1.8, 1]));
-    goldArchParts.push(placed(geoWindow, dx2, 1.2, -16.12, [0, 0, 0], [1, 1, 1]));
-  }
-  darkArchParts.push(placed(geoWindow, 0, 3.3, -16.18, [0, 0, 0], [2, 1.5, 1]));
-  goldArchParts.push(placed(geoWindow, 0, 3.9, -16.12, [0, 0, 0], [1.3, 1, 1]));
-  for (const dx2 of [-3.8, 3.8]) {
-    goldArchParts.push(placed(geoWindow, dx2, 3.4, -16.12, [0, 0, 0], [1.2, 1.2, 1]));
-  }
-  const spireParts = [];
-  for (const dx2 of [-5, -2.5, 0, 2.5, 5]) {
-    spireParts.push(placed(geoSpire, dx2, 6.45, -16.4));
-  }
-  parent.add(new Se(merged(spireParts), matMarble));
-  parent.add(new Se(merged([
-    placed(geoSlab, 14, 4.05, -16.35, [0, 0, 0], [10, 1.9, 0.3])
-  ]), matDogePink));
-  parent.add(new Se(merged([
-    placed(geoSlab, 14, 1.55, -16.28, [0, 0, 0], [10, 3.1, 0.15])
-  ]), matMarble));
-  for (const dx2 of [-4.1, -2.45, -0.8, 0.8, 2.45, 4.1]) {
-    darkArchParts.push(placed(geoArchRound, 14 + dx2, 0.15, -16.2, [0, 0, 0], [0.9, 0.9, 1]));
-    darkArchParts.push(placed(geoWindow, 14 + dx2, 1.6, -16.2, [0, 0, 0], [0.8, 0.8, 1]));
-  }
-  for (const dx2 of [-3.2, 0, 3.2]) {
-    darkArchParts.push(placed(geoWindow, 14 + dx2, 3.2, -16.18, [0, 0, 0], [1, 1, 1]));
-  }
-  const merlonParts = [];
-  for (const dx2 of [-4.4, -3.14, -1.88, -0.62, 0.62, 1.88, 3.14, 4.4]) {
-    merlonParts.push(placed(geoMerlon, 14 + dx2, 5.25, -16.4));
-  }
-  parent.add(new Se(merged(merlonParts), matMarble));
-  parent.add(new Se(merged([
-    placed(geoSlab, -14, 1.1, -16.28, [0, 0, 0], [10, 2.2, 0.15])
-  ]), matMarble));
-  parent.add(new Se(merged([
-    placed(geoSlab, -14, 3.6, -16.35, [0, 0, 0], [10, 2.8, 0.3])
-  ]), matOchre));
-  for (const dx2 of [-4.1, -2.45, -0.8, 0.8, 2.45, 4.1]) {
-    darkArchParts.push(placed(geoArchRound, -14 + dx2, 0.15, -16.2, [0, 0, 0], [0.9, 0.9, 1]));
-  }
-  parent.add(new Se(merged(darkArchParts), matWindowDim));
-  parent.add(new Se(merged(goldArchParts), matWindowLit));
-  const sideSlabs = [
-    [19.4, -6, 10, 5],
-    [19.4, 6, 10, 6],
-    [-19.4, -10, 6, 4],
-    [-19.4, 0, 12, 6],
-    [-19.4, 10, 6, 5]
-  ];
-  const sideSlabParts = [];
-  const sideFrameParts = [];
-  const sideGlassParts = [];
-  const sideGlassLitParts = [];
-  const sideCorniceParts = [];
-  for (const [sx2, sz, depth, height] of sideSlabs) {
-    sideSlabParts.push(placed(geoSlab, sx2, height / 2, sz, [0, Math.PI / 2, 0], [depth, height, 0.3]));
-    sideCorniceParts.push(placed(geoCornice, sx2, height + 0.12, sz, [0, Math.PI / 2, 0], [depth + 0.6, 1, 0.6]));
-    const rotY = sx2 > 0 ? -Math.PI / 2 : Math.PI / 2;
-    const faceX = sx2 > 0 ? sx2 - 0.16 : sx2 + 0.16;
-    const rows = height >= 5 ? [1.2, 3.6] : [1.2];
-    const cols = depth === 6 ? [-1.8, 1.8] : depth === 10 ? [-3.5, -1.2, 1.2, 3.5] : [-4.5, -2.2, 0, 2.2, 4.5];
-    rows.forEach((wy2, ri) => {
-      cols.forEach((dz, ci2) => {
-        sideFrameParts.push(placed(geoWindow, faceX + (sx2 > 0 ? 0.06 : -0.06), wy2, sz + dz, [0, rotY, 0], [1, 1.05, 1]));
-        const glass = placed(geoWindow, faceX, wy2, sz + dz, [0, rotY, 0], [0.8, 0.9, 1]);
-        if (ri === rows.length - 1 && ci2 === Math.floor(cols.length / 2)) sideGlassLitParts.push(glass);
-        else sideGlassParts.push(glass);
-      });
-    });
-  }
-  parent.add(new Se(merged(sideSlabParts), matOchre));
-  parent.add(new Se(merged(sideCorniceParts), matStoneLight));
-  parent.add(new Se(merged(sideFrameParts), matMarble));
-  parent.add(new Se(merged(sideGlassParts), matWindowDim));
-  parent.add(new Se(merged(sideGlassLitParts), matWindowLit));
-  const lampPoleParts = [];
-  const lampHeadParts = [];
-  for (const [lx2, lz] of [[-15.5, -10.5], [15.5, -10.5], [-15.5, 13.2], [15.5, 13.2]]) {
-    lampPoleParts.push(placed(geoPole, lx2, 1.2, lz));
-    lampHeadParts.push(placed(geoLampHead, lx2, 2.5, lz));
-    const glow = makeGlowSprite(16757575, 2.6, 0.5);
-    glow.position.set(lx2, 2.5, lz);
-    parent.add(glow);
-  }
-  parent.add(new Se(merged(lampPoleParts), matPole));
-  parent.add(new Se(merged(lampHeadParts), matLampHead));
-  return BOUNDS;
+  parent.add(group);
 }
 
 // objects/player.ts
+var remyHeadShape = new Ki();
+remyHeadShape.moveTo(-0.34, 0.36);
+remyHeadShape.lineTo(-0.14, 0.36);
+remyHeadShape.lineTo(-0.14, 0.14);
+remyHeadShape.lineTo(0.14, 0.14);
+remyHeadShape.lineTo(0.14, 0.36);
+remyHeadShape.lineTo(0.34, 0.36);
+remyHeadShape.lineTo(0.34, -0.14);
+remyHeadShape.lineTo(0, -0.32);
+remyHeadShape.lineTo(-0.34, -0.14);
+remyHeadShape.closePath();
+var geoRemyHead = new Go(remyHeadShape, {
+  depth: 0.34,
+  bevelEnabled: true,
+  bevelThickness: 0.02,
+  bevelSize: 0.02,
+  bevelSegments: 2
+});
+geoRemyHead.center();
+var geoRemyHeadOutline = new Go(remyHeadShape, {
+  depth: 0.36,
+  bevelEnabled: true,
+  bevelThickness: 0.03,
+  bevelSize: 0.045,
+  bevelSegments: 1
+});
+geoRemyHeadOutline.center();
+var dominoShape = new Ki();
+dominoShape.moveTo(-0.35, 0.12);
+dominoShape.lineTo(0.35, 0.12);
+dominoShape.lineTo(0.35, -0.04);
+dominoShape.quadraticCurveTo(0.18, -0.13, 0, -0.03);
+dominoShape.quadraticCurveTo(-0.18, -0.13, -0.35, -0.04);
+dominoShape.closePath();
+var geoDominoMask = new Go(dominoShape, {
+  depth: 0.05,
+  bevelEnabled: true,
+  bevelThickness: 0.015,
+  bevelSize: 0.015,
+  bevelSegments: 2
+});
+geoDominoMask.center();
+var geoRectEye = new Ji(0.12, 0.075, 0.03);
+var geoMouthLine = new Ji(0.16, 0.024, 0.02);
 var geoCloak = latheGeometry([
   [1e-3, 0],
-  [0.5, 0],
-  [0.6, 0.06],
-  [0.58, 0.2],
-  [0.5, 0.5],
-  [0.42, 0.85],
+  [0.54, 0],
+  [0.62, 0.06],
+  [0.58, 0.25],
+  [0.5, 0.55],
+  [0.42, 0.88],
   [0.34, 1.15],
-  [0.3, 1.32],
-  [0.2, 1.44],
-  [1e-3, 1.5]
+  [0.28, 1.3],
+  [1e-3, 1.35]
 ]);
-var geoHead = new Br(0.23, 16, 12);
-var geoHair = new Br(0.24, 16, 12);
-var geoMask = new Br(0.12, 16, 12);
-var geoEye = new Br(0.035, 8, 6);
-var geoHatBrim = new wr(0.3, 0.32, 0.04, 16);
-var geoHatCrown = new wr(0.16, 0.2, 0.16, 16);
-var geoScarf = new Zo(0.3, 0.07, 10, 24);
-var geoScarfTail = new Lo(0.06, 0.28, 4, 8);
+var geoCloakHem = new Zo(0.57, 0.025, 8, 28);
+var geoBackMantle = new wr(0.36, 0.56, 1.15, 18, 1, true, Math.PI * 0.62, Math.PI * 0.76);
+var geoHoodCollar = new Zo(0.34, 0.085, 10, 22, Math.PI * 1.35);
+var geoButton = new Br(0.026, 8, 6);
+var geoFrontTrim = new Ji(0.025, 1.15, 0.04);
 var geoLanternCage = latheGeometry([
   [1e-3, 0],
-  [0.1, 0],
-  [0.14, 0.04],
-  [0.15, 0.12],
-  [0.13, 0.22],
-  [0.09, 0.28],
-  [1e-3, 0.32]
-], 16);
-var geoLanternCore = new Br(0.1, 12, 10);
-var geoLanternCap = new Cr(0.06, 0.1, 12);
-var geoLanternArm = new wr(0.045, 0.045, 0.55, 8);
+  [0.11, 0],
+  [0.15, 0.04],
+  [0.16, 0.14],
+  [0.14, 0.24],
+  [0.09, 0.3],
+  [1e-3, 0.34]
+], 6);
+var geoLanternCore = new wr(0.09, 0.08, 0.18, 6);
+var geoLanternCap = new Cr(0.16, 0.11, 6);
+var geoLanternArm = new wr(0.05, 0.05, 0.55, 8);
 var geoAuraRing = new Xo(0.88, 1, 48);
 var geoShieldRing = new Xo(1.05, 1.25, 48);
 var matShieldRing = new Ln({
@@ -17320,7 +17287,7 @@ var matShieldRing = new Ln({
   opacity: 0.55,
   side: Un
 });
-var geoHalo = new Xo(0.32, 0.5, 32);
+var geoHalo = new Xo(0.36, 0.54, 32);
 var geoBellowsBoard = new Ji(0.34, 0.05, 0.42);
 var geoBellowsTrim = new Ji(0.38, 0.02, 0.46);
 var wingShape = new Ki();
@@ -17332,8 +17299,6 @@ wingShape.closePath();
 var geoWing = new qo(wingShape);
 geoWing.rotateX(-Math.PI / 2);
 var matAuraRing = new Ln({
-  // DESIGN-AURA.md: the aura edge must READ — 0.09 was invisible at a
-  // glance. The ring is the basic attack's footprint on the ground.
   color: 16757575,
   transparent: true,
   opacity: 0.18,
@@ -17346,21 +17311,23 @@ var matHalo = new Ln({
   side: Un
 });
 var matBellowsWood = new Vr({
-  // DESIGN-TITLE.md §3: light warm wood, not the old dark 0x4a3428 — the
-  // boards must read against the dark cloak from the top-down camera.
   color: 10253384,
   roughness: 0.7,
   metalness: 0.1
 });
 for (const g of [
-  geoHead,
-  geoHair,
-  geoMask,
-  geoEye,
-  geoHatBrim,
-  geoHatCrown,
-  geoScarf,
-  geoScarfTail,
+  geoRemyHead,
+  geoRemyHeadOutline,
+  geoDominoMask,
+  geoRectEye,
+  geoMouthLine,
+  geoCloak,
+  geoCloakHem,
+  geoBackMantle,
+  geoHoodCollar,
+  geoButton,
+  geoFrontTrim,
+  geoLanternCage,
   geoLanternCore,
   geoLanternCap,
   geoLanternArm,
@@ -17388,85 +17355,89 @@ var Player = class {
   invulnTimer = 0;
   auraRing;
   shieldRing;
-  /** DESIGN-AURA.md: rest opacity of the aura ring (0.18, 0.22 as Solar
-   * Flare) + the pulse flash (1 on a pulse, decaying to 0 in ~0.3 s). */
   auraBase = 0.18;
   auraFlash = 0;
   light;
   lightBase = 62;
-  // visual polish: warmer + ~25% stronger than 50, so the lantern pool reads against the darker ambient
   flickerTime = 0;
-  // Buff models (hidden until the buff is picked — no card-only effects).
   halo;
   bellowsTop;
   bellowsBottom;
   wingL;
   wingR;
   bellowsLevel = 0;
-  // Walk-animation refs (game-feel: the body must move, not just translate).
   cloak;
-  scarfTail;
+  headGroup;
   lanternArm;
   walkPhase = 0;
   constructor(parent) {
-    const cloak = new Se(geoCloak, matClothDark);
+    const cloak = new Se(geoCloak, matRemyTeal);
     cloak.position.y = 0;
     cloak.castShadow = true;
     this.cloak = cloak;
     this.group.add(cloak);
-    const head = new Se(geoHead, matMaskPale);
-    head.position.y = 1.5;
-    this.group.add(head);
-    const hair = new Se(geoHair, matHoodDark);
-    hair.position.set(0, 1.54, -0.06);
-    hair.scale.set(1, 0.95, 0.95);
-    this.group.add(hair);
-    const mask = new Se(geoMask, matGold);
-    mask.position.set(0, 1.56, 0.17);
-    mask.scale.set(1.6, 0.55, 0.6);
-    this.group.add(mask);
-    for (const ex2 of [-0.08, 0.08]) {
-      const eye = new Se(geoEye, matEyeSocket);
-      eye.position.set(ex2, 1.57, 0.245);
-      this.group.add(eye);
+    const hem = new Se(geoCloakHem, matGold);
+    hem.rotation.x = Math.PI / 2;
+    hem.position.y = 0.08;
+    cloak.add(hem);
+    const backMantle = new Se(geoBackMantle, matRemyCapeFiligree);
+    backMantle.position.set(0, 0.65, -0.015);
+    cloak.add(backMantle);
+    for (const tx2 of [-0.09, 0.09]) {
+      const trim = new Se(geoFrontTrim, matGold);
+      trim.position.set(tx2, 0.65, 0.43);
+      trim.rotation.x = -0.18;
+      cloak.add(trim);
     }
-    const hatBrim = new Se(geoHatBrim, matHoodDark);
-    hatBrim.position.y = 1.7;
-    hatBrim.rotation.x = -0.25;
-    this.group.add(hatBrim);
-    const hatCrown = new Se(geoHatCrown, matHoodDark);
-    hatCrown.position.set(0, 1.78, -0.02);
-    hatCrown.rotation.x = -0.25;
-    this.group.add(hatCrown);
-    const scarf = new Se(geoScarf, matScarfTeal);
-    scarf.rotation.x = Math.PI / 2;
-    scarf.position.y = 1.3;
-    this.group.add(scarf);
-    const tail = new Se(geoScarfTail, matScarfDark);
-    tail.position.set(-0.18, 1.12, -0.28);
-    tail.rotation.x = 0.3;
-    tail.rotation.z = 0.2;
-    this.scarfTail = tail;
-    this.group.add(tail);
-    const arm = new Se(geoLanternArm, matClothDark);
-    arm.position.set(0.62, 1.05, 0.1);
-    arm.rotation.z = -0.5;
+    for (let b = 0; b < 5; b++) {
+      const btn = new Se(geoButton, matGold);
+      btn.position.set(0, 0.42 + b * 0.16, 0.46 - b * 0.025);
+      cloak.add(btn);
+    }
+    const collar = new Se(geoHoodCollar, matHoodDark);
+    collar.rotation.x = Math.PI / 2 + 0.15;
+    collar.rotation.z = -Math.PI * 0.175;
+    collar.position.set(0, 1.28, -0.04);
+    cloak.add(collar);
+    const headGroup = new fi();
+    headGroup.position.set(0, 1.66, 0.02);
+    this.headGroup = headGroup;
+    this.group.add(headGroup);
+    const headOutline = new Se(geoRemyHeadOutline, matOutlineBlack);
+    headOutline.position.z = -0.01;
+    headGroup.add(headOutline);
+    const headMesh = new Se(geoRemyHead, matRemyLime);
+    headGroup.add(headMesh);
+    const domino = new Se(geoDominoMask, matMaskPorcelain);
+    domino.position.set(0, 0.04, 0.19);
+    headGroup.add(domino);
+    for (const ex2 of [-0.15, 0.15]) {
+      const eye = new Se(geoRectEye, matEyeSocket);
+      eye.position.set(ex2, 0.05, 0.225);
+      headGroup.add(eye);
+    }
+    const mouth = new Se(geoMouthLine, matEyeSocket);
+    mouth.position.set(0, -0.14, 0.185);
+    headGroup.add(mouth);
+    const arm = new Se(geoLanternArm, matRemyTeal);
+    arm.position.set(0.62, 1.02, 0.1);
+    arm.rotation.z = -0.45;
     this.lanternArm = arm;
     this.group.add(arm);
     const cage = new Se(geoLanternCage, matGold);
-    cage.position.set(0.78, 1, 0.12);
+    cage.position.set(0.78, 0.72, 0.12);
     this.group.add(cage);
     const core = new Se(geoLanternCore, matLanternCore);
-    core.position.set(0.78, 1.14, 0.12);
+    core.position.set(0.78, 0.87, 0.12);
     this.group.add(core);
     const cap = new Se(geoLanternCap, matGold);
-    cap.position.set(0.78, 1.36, 0.12);
+    cap.position.set(0.78, 1.09, 0.12);
     this.group.add(cap);
-    const glow = makeGlowSprite(16757575, 2.4, 0.5);
-    glow.position.set(0.78, 1.15, 0.12);
+    const glow = makeGlowSprite(16757575, 2.5, 0.55);
+    glow.position.set(0.78, 0.88, 0.12);
     this.group.add(glow);
     this.light = new dl(16752174, 62, 16, 2);
-    this.light.position.set(0.78, 1.4, 0.12);
+    this.light.position.set(0.78, 1.35, 0.12);
     this.group.add(this.light);
     this.auraRing = new Se(geoAuraRing, matAuraRing);
     this.auraRing.rotation.x = -Math.PI / 2;
@@ -17479,12 +17450,12 @@ var Player = class {
     this.group.add(this.shieldRing);
     const halo = new Se(geoHalo, matHalo);
     halo.rotation.x = -Math.PI / 2;
-    halo.position.y = 2.12;
+    halo.position.y = 2.18;
     halo.visible = false;
     this.halo = halo;
     this.group.add(halo);
     const bellowsTop = new Se(geoBellowsBoard, matBellowsWood);
-    bellowsTop.position.set(0, 1.02, -0.38);
+    bellowsTop.position.set(0, 1.02, -0.44);
     bellowsTop.visible = false;
     const trimTop = new Se(geoBellowsTrim, matGold);
     trimTop.position.y = -0.035;
@@ -17492,7 +17463,7 @@ var Player = class {
     this.bellowsTop = bellowsTop;
     this.group.add(bellowsTop);
     const bellowsBottom = new Se(geoBellowsBoard, matBellowsWood);
-    bellowsBottom.position.set(0, 0.88, -0.38);
+    bellowsBottom.position.set(0, 0.88, -0.44);
     bellowsBottom.visible = false;
     const trimBottom = new Se(geoBellowsTrim, matGold);
     trimBottom.position.y = -0.035;
@@ -17500,13 +17471,13 @@ var Player = class {
     this.bellowsBottom = bellowsBottom;
     this.group.add(bellowsBottom);
     const wingL = new Se(geoWing, matGold);
-    wingL.position.set(-0.32, 0.16, -0.05);
+    wingL.position.set(-0.34, 0.16, -0.05);
     wingL.rotation.y = Math.PI;
     wingL.visible = false;
     this.wingL = wingL;
     this.group.add(wingL);
     const wingR = new Se(geoWing, matGold);
-    wingR.position.set(0.32, 0.16, -0.05);
+    wingR.position.set(0.34, 0.16, -0.05);
     wingR.visible = false;
     this.wingR = wingR;
     this.group.add(wingR);
@@ -17518,40 +17489,30 @@ var Player = class {
   setAuraRadius(radius) {
     this.auraRing.scale.setScalar(radius);
   }
-  /** DESIGN-AURA.md: called on every Lantern Aura pulse — the ring flares
-   * bright for a moment, then settles back to its rest opacity. */
   pulseAura() {
     this.auraFlash = 1;
   }
-  /** Live ring opacity + radius, for the __foglight debug hook. */
   get auraOpacity() {
     return this.auraRing.material.opacity;
   }
   get auraRadius() {
     return this.auraRing.scale.x;
   }
-  /** Secret shield: the gold ring shows while the 10 s invulnerability
-   * from a collected secret lasts (DESIGN-SECRET.md). */
   setSecretShield(on2) {
     this.shieldRing.visible = on2;
   }
-  /** Solar Flare (evolved lantern): the aura ring turns white-gold and
-   * brighter, and the lantern glow grows — the evolution reads on the
-   * player, not just in the pulse numbers. Only the rest opacity changes;
-   * update() applies it (with the pulse flash on top) every frame. */
   setSolarFlare(on2) {
     const mat = this.auraRing.material;
     if (on2) {
       mat.color.setHex(16771496);
       this.auraBase = 0.22;
-      this.lightBase = 65;
+      this.lightBase = 68;
     } else {
       mat.color.setHex(16757575);
       this.auraBase = 0.18;
-      this.lightBase = 50;
+      this.lightBase = 62;
     }
   }
-  /** Sun halo: appears at level 1, grows and brightens per level. */
   setSunLevel(level2) {
     this.halo.visible = level2 > 0;
     if (level2 > 0) {
@@ -17559,13 +17520,11 @@ var Player = class {
       this.halo.material.opacity = 0.5 + 0.08 * level2;
     }
   }
-  /** Bellows boards on the back: appear at level 1, pump while worn. */
   setBellowsLevel(level2) {
     this.bellowsLevel = level2;
     this.bellowsTop.visible = level2 > 0;
     this.bellowsBottom.visible = level2 > 0;
   }
-  /** Gold wings at the feet: appear at level 1, grow per level. */
   setBootsLevel(level2) {
     const visible = level2 > 0;
     this.wingL.visible = visible;
@@ -17608,11 +17567,10 @@ var Player = class {
     const breathe = Math.sin(this.flickerTime * 1.6) * 0.012;
     this.cloak.position.y = bob + breathe;
     this.cloak.scale.y = 1 + Math.sin(this.walkPhase) * 0.02 * speedNorm;
+    this.headGroup.position.y = 1.66 + bob * 1.15 + breathe;
     this.group.rotation.x = bg.clamp(this.vel.z * 0.012, -0.08, 0.08);
     this.group.rotation.z = bg.clamp(-this.vel.x * 0.012, -0.08, 0.08);
-    this.scarfTail.rotation.x = 0.3 + Math.sin(this.walkPhase + 1) * 0.16 * speedNorm + Math.sin(this.flickerTime * 2.1) * 0.03;
-    this.scarfTail.rotation.z = 0.2 - this.vel.x * 8e-3;
-    this.lanternArm.rotation.z = -0.5 + Math.sin(this.walkPhase) * 0.07 * speedNorm;
+    this.lanternArm.rotation.z = -0.45 + Math.sin(this.walkPhase) * 0.07 * speedNorm;
     if (this.bellowsLevel > 0) {
       const pump = (Math.sin(this.flickerTime * 3) + 1) / 2;
       const amp = 0.03 + 0.02 * this.bellowsLevel;
@@ -17638,7 +17596,6 @@ var Player = class {
       if (this.invulnTimer <= 0) this.group.visible = true;
     }
   }
-  /** Returns true when the hit actually landed (not invulnerable). */
   takeHit(fromPos) {
     if (this.invulnTimer > 0) return false;
     this.hp -= 1;
@@ -17655,841 +17612,990 @@ var Player = class {
 // objects/enemy.ts
 var geoBody = latheGeometry([
   [1e-3, 0],
-  [0.4, 0.02],
-  [0.46, 0.1],
-  [0.4, 0.22],
-  [0.36, 0.45],
-  [0.3, 0.7],
-  [0.26, 0.9],
-  [0.16, 1],
-  [1e-3, 1.05]
-]);
-var geoHead2 = new Br(0.26, 16, 12);
-var geoHood = latheGeometry([
-  [1e-3, 0],
-  [0.3, 0],
-  [0.34, 0.1],
-  [0.32, 0.25],
-  [0.24, 0.4],
-  [0.12, 0.5],
-  [1e-3, 0.55]
-]);
-var geoEyes = new Ji(0.24, 0.06, 0.06);
-for (const g of [geoHead2, geoEyes]) g.userData.shared = true;
-var FLASH_TIME = 0.15;
-var FLASH_COLOR = 16767400;
-var Shambler = class {
+  [0.54, 0],
+  [0.6, 0.06],
+  [0.54, 0.3],
+  [0.46, 0.65],
+  [0.42, 0.92],
+  [0.36, 1.18],
+  [1e-3, 1.28]
+], 12);
+var geoCowl = latheGeometry([
+  [1e-3, 1.2],
+  [0.4, 1.22],
+  [0.44, 1.4],
+  [0.36, 1.58],
+  [0.2, 1.7],
+  [1e-3, 1.76]
+], 10);
+var enemyMaskShape = new Ki();
+enemyMaskShape.moveTo(-0.3, 0.14);
+enemyMaskShape.quadraticCurveTo(-0.32, 0.3, 0, 0.32);
+enemyMaskShape.quadraticCurveTo(0.32, 0.3, 0.3, 0.14);
+enemyMaskShape.quadraticCurveTo(0.24, -0.14, 0, -0.3);
+enemyMaskShape.quadraticCurveTo(-0.24, -0.14, -0.3, 0.14);
+var geoEnemyMask = new Go(enemyMaskShape, {
+  depth: 0.08,
+  bevelEnabled: true,
+  bevelThickness: 0.025,
+  bevelSize: 0.025,
+  bevelSegments: 2,
+  curveSegments: 12
+});
+var geoEyeSocket = new Br(0.055, 6, 4);
+var geoJesterHorn = new Cr(0.075, 0.42, 6);
+var geoGoldStar = new Or(0.055, 0);
+var geoPlagueBeak = new Cr(0.11, 0.46, 6);
+var geoHatBrim = new wr(0.58, 0.58, 0.04, 16);
+var geoHatCrown = new wr(0.26, 0.32, 0.24, 14);
+var eliteUShape = new Ki();
+eliteUShape.moveTo(-0.34, 0.38);
+eliteUShape.lineTo(-0.15, 0.38);
+eliteUShape.lineTo(-0.15, 0.15);
+eliteUShape.lineTo(0.15, 0.15);
+eliteUShape.lineTo(0.15, 0.38);
+eliteUShape.lineTo(0.34, 0.38);
+eliteUShape.lineTo(0.34, -0.14);
+eliteUShape.lineTo(0, -0.32);
+eliteUShape.lineTo(-0.34, -0.14);
+eliteUShape.closePath();
+var geoEliteHead = new Go(eliteUShape, {
+  depth: 0.32,
+  bevelEnabled: true,
+  bevelThickness: 0.02,
+  bevelSize: 0.02,
+  bevelSegments: 2
+});
+geoEliteHead.center();
+var geoEliteHeadRim = new Go(eliteUShape, {
+  depth: 0.3,
+  bevelEnabled: true,
+  bevelThickness: 0.025,
+  bevelSize: 0.042,
+  bevelSegments: 1
+});
+geoEliteHeadRim.center();
+var geoEliteHorn = new Cr(0.06, 0.32, 5);
+var geoPauldron = new Br(0.24, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
+var geoBelt = new Zo(0.46, 0.035, 6, 18);
+var geoCrackLine = new Ji(0.018, 0.24, 0.02);
+var geoSwordBlade = new Ji(0.11, 1.25, 0.03);
+var geoSwordGuard = new Ji(0.38, 0.07, 0.08);
+var geoSwordPommel = new Or(0.075, 0);
+var geoEnemyHitRing = new Xo(0.55, 0.82, 24);
+for (const g of [
+  geoBody,
+  geoCowl,
+  geoEnemyMask,
+  geoEyeSocket,
+  geoJesterHorn,
+  geoGoldStar,
+  geoPlagueBeak,
+  geoHatBrim,
+  geoHatCrown,
+  geoEliteHead,
+  geoEliteHeadRim,
+  geoEliteHorn,
+  geoPauldron,
+  geoBelt,
+  geoCrackLine,
+  geoSwordBlade,
+  geoSwordGuard,
+  geoSwordPommel,
+  geoEnemyHitRing
+]) {
+  g.userData.shared = true;
+}
+var Enemy = class {
   group = new fi();
   hp;
+  maxHp;
   speed;
-  radius = 0.55;
-  lastBladeHit = -99;
-  dead = false;
-  /** Seconds of hit flash left (0 = none). Read by the __foglight hook. */
   flashTimer = 0;
-  bodyParts = [];
-  body;
-  /** The body's cloth, CLONED per foe (not the shared singleton): the flash
-   * writes emissive on it, and a shared material would flash every foe at
-   * once. The clone is freed by dispose() / disposeTree(). */
-  bodyMat;
-  // Desynced walk phase per enemy so the pack never bobs in unison.
-  walkPhase = Math.random() * Math.PI * 2;
+  baseScale = 1;
+  bodyMaterials = [];
+  originalEmissive = [];
+  fogHideMeshes = [];
+  hitRing;
+  knockback = new C();
+  phase = Math.random() * Math.PI * 2;
+  lastTarget = new C();
   constructor(parent, x, z, hp2, speed) {
     this.hp = hp2;
+    this.maxHp = hp2;
     this.speed = speed;
-    this.bodyMat = matClothDark.clone();
-    this.bodyMat.userData.shared = false;
-    this.bodyMat.emissive.setHex(FLASH_COLOR);
-    this.bodyMat.emissiveIntensity = 0;
-    const body = new Se(geoBody, this.bodyMat);
-    body.position.y = 0;
-    body.rotation.x = 0.25;
-    body.castShadow = true;
-    this.body = body;
-    this.group.add(body);
-    this.bodyParts.push(body);
-    const head = new Se(geoHead2, matMaskPale);
-    head.position.set(0, 1.05, 0.12);
-    this.group.add(head);
-    this.bodyParts.push(head);
-    const hood = new Se(geoHood, matHoodDark);
-    hood.position.set(0, 1.2, 0.02);
-    hood.rotation.x = 0.15;
-    this.group.add(hood);
-    this.bodyParts.push(hood);
-    const eyes = new Se(geoEyes, matEyes);
-    eyes.position.set(0, 1.08, 0.38);
-    this.group.add(eyes);
+    const hitRingMat = new Ln({
+      color: 16770180,
+      transparent: true,
+      opacity: 0,
+      side: Un,
+      blending: Au,
+      depthWrite: false
+    });
+    this.hitRing = new Se(geoEnemyHitRing, hitRingMat);
+    this.hitRing.rotation.x = -Math.PI / 2;
+    this.hitRing.position.y = 0.06;
+    this.hitRing.visible = false;
+    this.group.add(this.hitRing);
     this.group.position.set(x, 0, z);
     parent.add(this.group);
   }
-  update(dt, playerPos) {
-    const dir = playerPos.clone().sub(this.group.position);
-    dir.y = 0;
-    const dist = dir.length();
-    if (dist > 0.01) {
-      dir.normalize();
-      this.group.position.addScaledVector(dir, this.speed * dt);
-      this.group.rotation.y = Math.atan2(dir.x, dir.z);
-    }
-    this.walkPhase += dt * (5 + this.speed * 1.5);
-    this.body.rotation.x = 0.25 + Math.sin(this.walkPhase) * 0.07;
-    this.group.position.y = Math.abs(Math.sin(this.walkPhase)) * 0.05;
-    this.group.rotation.z = Math.sin(this.walkPhase * 0.5) * 0.045;
-    if (this.flashTimer > 0) {
-      this.flashTimer = Math.max(0, this.flashTimer - dt);
-      this.bodyMat.emissiveIntensity = this.flashTimer / FLASH_TIME;
-    }
+  get dead() {
+    return this.hp <= 0;
   }
-  /** Fog rule: body visible only inside the lantern light radius. */
-  applyFog(distToPlayer, lightRadius) {
-    const visible = distToPlayer < lightRadius;
-    for (const part of this.bodyParts) part.visible = visible;
-  }
-  /** Returns true when this hit killed the Shambler. */
-  takeDamage(amount) {
-    this.hp -= amount;
-    this.flashTimer = FLASH_TIME;
-    if (this.hp <= 0) {
-      this.dead = true;
-      return true;
-    }
-    return false;
-  }
-  /** Frees the cloned body material (called on kill / night clear). */
-  dispose() {
-    this.bodyMat.dispose();
-  }
-};
-var geoStalkerBody = latheGeometry([
-  [1e-3, 0],
-  [0.3, 0.02],
-  [0.33, 0.1],
-  [0.28, 0.3],
-  [0.24, 0.6],
-  [0.2, 0.9],
-  [0.16, 1.15],
-  [0.1, 1.3],
-  [1e-3, 1.35]
-]);
-var geoStalkerHead = new Br(0.22, 16, 12);
-var geoStalkerHood = latheGeometry([
-  [1e-3, 0],
-  [0.26, 0],
-  [0.29, 0.1],
-  [0.27, 0.25],
-  [0.2, 0.4],
-  [0.1, 0.5],
-  [1e-3, 0.55]
-]);
-var geoStalkerEyes = new Ji(0.34, 0.05, 0.06);
-for (const g of [geoStalkerHead, geoStalkerEyes]) g.userData.shared = true;
-var Stalker = class {
-  group = new fi();
-  hp;
-  speed;
-  radius = 0.5;
+  /** Blade-hit cooldown timestamp (0.4s per target, used by Orbiting Blades). */
   lastBladeHit = -99;
-  dead = false;
-  /** Seconds of hit flash left (0 = none). Read by the __foglight hook. */
-  flashTimer = 0;
-  bodyParts = [];
-  body;
-  /** Cloned per foe — the hit flash writes emissive on it (see Shambler). */
-  bodyMat;
-  walkPhase = Math.random() * Math.PI * 2;
-  constructor(parent, x, z, hp2, speed) {
-    this.hp = hp2;
-    this.speed = speed;
-    this.bodyMat = matStalkerCloth.clone();
-    this.bodyMat.userData.shared = false;
-    this.bodyMat.emissive.setHex(FLASH_COLOR);
-    this.bodyMat.emissiveIntensity = 0;
-    const body = new Se(geoStalkerBody, this.bodyMat);
-    body.position.y = 0;
-    body.rotation.x = 0.35;
-    body.castShadow = true;
-    this.body = body;
-    this.group.add(body);
-    this.bodyParts.push(body);
-    const head = new Se(geoStalkerHead, matMaskPale);
-    head.position.set(0, 1.35, 0.1);
-    this.group.add(head);
-    this.bodyParts.push(head);
-    const hood = new Se(geoStalkerHood, matHoodDark);
-    hood.position.set(0, 1.48, 0);
-    hood.rotation.x = 0.2;
-    this.group.add(hood);
-    this.bodyParts.push(hood);
-    const eyes = new Se(geoStalkerEyes, matEyes);
-    eyes.position.set(0, 1.38, 0.32);
-    this.group.add(eyes);
-    this.group.position.set(x, 0, z);
-    parent.add(this.group);
+  /**
+   * Apply weapon damage. Returns true when this hit killed the enemy.
+   * Every hit flashes (hit-ring + emissive + squash recoil) via flash().
+   */
+  takeDamage(amount) {
+    this.hp -= amount;
+    this.flash();
+    return this.hp <= 0;
   }
-  update(dt, playerPos) {
-    const dir = playerPos.clone().sub(this.group.position);
+  registerFlashMat(mat) {
+    this.bodyMaterials.push(mat);
+    this.originalEmissive.push({ color: mat.emissive.getHex(), intensity: mat.emissiveIntensity });
+  }
+  /** Clear visual feedback when hit by player's weapons: bright flash, expanding ground hit-ring, squash recoil & micro-knockback. */
+  flash() {
+    this.flashTimer = 0.18;
+    for (const mat of this.bodyMaterials) {
+      mat.emissive.setHex(16771496);
+      mat.emissiveIntensity = 2.4;
+    }
+    this.hitRing.visible = true;
+    this.hitRing.scale.setScalar(0.75);
+    this.hitRing.material.opacity = 0.92;
+    const push = this.group.position.clone().sub(this.lastTarget);
+    push.y = 0;
+    if (push.lengthSq() > 1e-4) {
+      push.normalize().multiplyScalar(this.baseScale > 1.2 ? 3.2 : 5.5);
+      this.knockback.copy(push);
+    }
+  }
+  applyFog(dist, lightRadius) {
+    const visible = dist <= lightRadius + 1.5;
+    for (const obj of this.fogHideMeshes) obj.visible = visible;
+  }
+  update(dt, target) {
+    this.lastTarget.copy(target);
+    const dir = target.clone().sub(this.group.position);
     dir.y = 0;
     const dist = dir.length();
-    if (dist > 0.01) {
-      dir.normalize();
+    if (dist > 1e-3) {
+      dir.divideScalar(dist);
       this.group.position.addScaledVector(dir, this.speed * dt);
       this.group.rotation.y = Math.atan2(dir.x, dir.z);
     }
-    this.walkPhase += dt * (7 + this.speed * 2);
-    this.body.rotation.x = 0.35 + Math.sin(this.walkPhase) * 0.06;
-    this.group.position.y = Math.abs(Math.sin(this.walkPhase)) * 0.06;
-    this.group.rotation.z = Math.sin(this.walkPhase * 0.5) * 0.05;
+    if (this.knockback.lengthSq() > 0.01) {
+      this.group.position.addScaledVector(this.knockback, dt);
+      this.knockback.multiplyScalar(Math.exp(-14 * dt));
+    }
+    this.phase += dt * 5;
+    this.group.position.y = Math.abs(Math.sin(this.phase)) * 0.07;
     if (this.flashTimer > 0) {
-      this.flashTimer = Math.max(0, this.flashTimer - dt);
-      this.bodyMat.emissiveIntensity = this.flashTimer / FLASH_TIME;
+      this.flashTimer -= dt;
+      const t = Math.max(0, this.flashTimer / 0.18);
+      this.group.scale.set(
+        this.baseScale * (1 + 0.14 * t),
+        this.baseScale * (1 - 0.1 * t),
+        this.baseScale * (1 + 0.14 * t)
+      );
+      this.hitRing.scale.setScalar(0.75 + (1 - t) * 1.15);
+      this.hitRing.material.opacity = 0.92 * t;
+      if (this.flashTimer <= 0) {
+        this.group.scale.setScalar(this.baseScale);
+        this.hitRing.visible = false;
+        for (let i = 0; i < this.bodyMaterials.length; i++) {
+          this.bodyMaterials[i].emissive.setHex(this.originalEmissive[i].color);
+          this.bodyMaterials[i].emissiveIntensity = this.originalEmissive[i].intensity;
+        }
+      }
     }
   }
-  /** Fog rule: body visible only inside the lantern light radius. */
-  applyFog(distToPlayer, lightRadius) {
-    const visible = distToPlayer < lightRadius;
-    for (const part of this.bodyParts) part.visible = visible;
-  }
-  /** Returns true when this hit killed the Stalker. */
-  takeDamage(amount) {
-    this.hp -= amount;
-    this.flashTimer = FLASH_TIME;
-    if (this.hp <= 0) {
-      this.dead = true;
-      return true;
-    }
-    return false;
-  }
-  /** Frees the cloned body material (called on kill / night clear). */
   dispose() {
-    this.bodyMat.dispose();
+    for (const mat of this.bodyMaterials) mat.dispose();
+    this.hitRing.material.dispose();
   }
 };
-var geoBruteBody = latheGeometry([
-  [1e-3, 0],
-  [0.62, 0.02],
-  [0.66, 0.1],
-  [0.6, 0.3],
-  [0.52, 0.6],
-  [0.46, 0.9],
-  [0.38, 1.1],
-  [0.26, 1.25],
-  [1e-3, 1.3]
-]);
-var geoBruteHead = new Br(0.34, 16, 12);
-var geoBruteHood = latheGeometry([
-  [1e-3, 0],
-  [0.38, 0],
-  [0.42, 0.1],
-  [0.4, 0.25],
-  [0.3, 0.4],
-  [0.14, 0.5],
-  [1e-3, 0.55]
-]);
-var geoBruteEyes = new Ji(0.4, 0.08, 0.06);
-var geoEliteHem = new Zo(0.66, 0.05, 8, 32);
-for (const g of [geoBruteHead, geoBruteEyes, geoEliteHem]) g.userData.shared = true;
-var Brute = class {
-  group = new fi();
-  hp;
-  speed;
-  radius;
+var Shambler = class extends Enemy {
+  constructor(parent, x, z, hp2, speed) {
+    super(parent, x, z, hp2, speed);
+    this.baseScale = 0.85;
+    const bodyMat = matClothDark.clone();
+    this.registerFlashMat(bodyMat);
+    const body = new Se(geoBody, bodyMat);
+    body.castShadow = true;
+    this.group.add(body);
+    const cowl = new Se(geoCowl, bodyMat);
+    cowl.castShadow = true;
+    this.group.add(cowl);
+    const mask = new Se(geoEnemyMask, matMaskCracked);
+    mask.position.set(0, 1.44, 0.32);
+    this.group.add(mask);
+    this.fogHideMeshes.push(body, cowl, mask);
+    for (const ex2 of [-0.11, 0.11]) {
+      const eye = new Se(geoEyeSocket, matEyeSocket);
+      eye.position.set(ex2, 1.47, 0.415);
+      this.group.add(eye);
+    }
+    this.group.scale.setScalar(this.baseScale);
+  }
+};
+var Stalker = class extends Enemy {
+  constructor(parent, x, z, hp2, speed) {
+    super(parent, x, z, hp2, speed);
+    this.baseScale = 1;
+    const bodyMat = matStalkerCloth.clone();
+    this.registerFlashMat(bodyMat);
+    const body = new Se(geoBody, bodyMat);
+    body.castShadow = true;
+    this.group.add(body);
+    const cowl = new Se(geoCowl, bodyMat);
+    cowl.castShadow = true;
+    this.group.add(cowl);
+    const mask = new Se(geoEnemyMask, matMaskPorcelain);
+    mask.position.set(0, 1.44, 0.32);
+    this.group.add(mask);
+    this.fogHideMeshes.push(body, cowl, mask);
+    for (const ex2 of [-0.11, 0.11]) {
+      const eye = new Se(geoEyeSocket, matEyeSocket);
+      eye.position.set(ex2, 1.47, 0.415);
+      this.group.add(eye);
+    }
+    for (const side of [-1, 1]) {
+      const horn = new Se(geoJesterHorn, bodyMat);
+      horn.position.set(side * 0.24, 1.82, 0.05);
+      horn.rotation.z = -side * 0.55;
+      const bell = new Se(geoGoldStar, matGold);
+      bell.position.set(side * 0.36, 1.98, 0.05);
+      this.group.add(horn);
+      this.group.add(bell);
+      this.fogHideMeshes.push(horn, bell);
+    }
+    const star = new Se(geoGoldStar, matGold);
+    star.position.set(0.14, 1.35, 0.415);
+    this.group.add(star);
+    this.fogHideMeshes.push(star);
+    this.group.scale.setScalar(this.baseScale);
+  }
+};
+var Brute = class extends Enemy {
   elite;
-  lastBladeHit = -99;
-  dead = false;
-  /** Seconds of hit flash left (0 = none). Read by the __foglight hook. */
-  flashTimer = 0;
-  bodyParts = [];
-  body;
-  /** Cloned per foe — the hit flash writes emissive on it (see Shambler). */
-  bodyMat;
-  walkPhase = Math.random() * Math.PI * 2;
   constructor(parent, x, z, hp2, speed, elite = false) {
-    this.hp = hp2;
-    this.speed = speed;
+    super(parent, x, z, hp2, speed);
     this.elite = elite;
-    this.radius = elite ? 1 : 0.7;
-    this.bodyMat = matBruteCloth.clone();
-    this.bodyMat.userData.shared = false;
-    this.bodyMat.emissive.setHex(FLASH_COLOR);
-    this.bodyMat.emissiveIntensity = 0;
-    const body = new Se(geoBruteBody, this.bodyMat);
-    body.position.y = 0;
-    body.rotation.x = 0.12;
+    this.baseScale = elite ? 1.45 : 1.35;
+    const bodyMat = (elite ? matEliteCrimson : matBruteCloth).clone();
+    this.registerFlashMat(bodyMat);
+    const body = new Se(geoBody, bodyMat);
     body.castShadow = true;
-    this.body = body;
     this.group.add(body);
-    this.bodyParts.push(body);
-    const head = new Se(geoBruteHead, matMaskCracked);
-    head.position.set(0, 1.3, 0.12);
-    this.group.add(head);
-    this.bodyParts.push(head);
-    const hood = new Se(geoBruteHood, matHoodDark);
-    hood.position.set(0, 1.44, 0.02);
-    hood.rotation.x = 0.1;
-    this.group.add(hood);
-    this.bodyParts.push(hood);
-    const eyes = new Se(geoBruteEyes, matEyes);
-    eyes.position.set(0, 1.33, 0.46);
-    this.group.add(eyes);
+    this.fogHideMeshes.push(body);
     if (elite) {
-      const hem = new Se(geoEliteHem, matGold);
-      hem.rotation.x = Math.PI / 2;
-      hem.position.y = 0.12;
-      this.group.add(hem);
-      this.group.scale.setScalar(1.5);
+      const belt = new Se(geoBelt, matGold);
+      belt.rotation.x = Math.PI / 2;
+      belt.position.y = 0.72;
+      this.group.add(belt);
+      this.fogHideMeshes.push(belt);
+      for (const side of [-1, 1]) {
+        const pauldron = new Se(geoPauldron, bodyMat);
+        pauldron.position.set(side * 0.44, 1.15, 0);
+        pauldron.rotation.z = -side * 0.35;
+        this.group.add(pauldron);
+        this.fogHideMeshes.push(pauldron);
+      }
+      const headGroup = new fi();
+      headGroup.position.set(0, 1.56, 0.02);
+      this.group.add(headGroup);
+      const headRim = new Se(geoEliteHeadRim, matGold);
+      headRim.position.z = -0.01;
+      headGroup.add(headRim);
+      const headMesh = new Se(geoEliteHead, bodyMat);
+      headGroup.add(headMesh);
+      const mask = new Se(geoEnemyMask, matMaskPorcelain);
+      mask.scale.set(1.08, 0.92, 1);
+      mask.position.set(0, 0.02, 0.16);
+      headGroup.add(mask);
+      const crack = new Se(geoCrackLine, matGold);
+      crack.position.set(0.14, -0.06, 0.25);
+      crack.rotation.z = 0.32;
+      headGroup.add(crack);
+      for (const side of [-1, 1]) {
+        const horn = new Se(geoEliteHorn, matGold);
+        horn.position.set(side * 0.24, 0.28, 0.2);
+        horn.rotation.z = -side * 0.45;
+        horn.rotation.x = 0.25;
+        headGroup.add(horn);
+      }
+      this.fogHideMeshes.push(headRim, headMesh, mask, crack);
+      for (const ex2 of [-0.12, 0.12]) {
+        const eye = new Se(geoEyeSocket, matEyesRed);
+        eye.position.set(ex2, 0.06, 0.255);
+        headGroup.add(eye);
+      }
+      const sword = new fi();
+      const blade = new Se(geoSwordBlade, matGold);
+      blade.position.y = 0.62;
+      sword.add(blade);
+      const guard = new Se(geoSwordGuard, matBrass);
+      sword.add(guard);
+      const pommel = new Se(geoSwordPommel, matGold);
+      pommel.position.y = -0.22;
+      sword.add(pommel);
+      sword.position.set(0.62, 0.72, 0.22);
+      sword.rotation.set(0.35, 0, -0.22);
+      this.group.add(sword);
+      this.fogHideMeshes.push(sword);
+    } else {
+      const cowl = new Se(geoCowl, bodyMat);
+      cowl.castShadow = true;
+      this.group.add(cowl);
+      const mask = new Se(geoEnemyMask, matMaskPale);
+      mask.position.set(0, 1.44, 0.32);
+      this.group.add(mask);
+      const beak = new Se(geoPlagueBeak, matMaskPorcelain);
+      beak.position.set(0, 1.38, 0.56);
+      beak.rotation.x = Math.PI * 0.56;
+      this.group.add(beak);
+      const brim = new Se(geoHatBrim, matClothDark);
+      brim.position.set(0, 1.72, 0.05);
+      this.group.add(brim);
+      const crown = new Se(geoHatCrown, matClothDark);
+      crown.position.set(0, 1.84, 0.05);
+      this.group.add(crown);
+      this.fogHideMeshes.push(cowl, mask, beak, brim, crown);
+      for (const ex2 of [-0.11, 0.11]) {
+        const eye = new Se(geoEyeSocket, matEyeSocket);
+        eye.position.set(ex2, 1.47, 0.415);
+        this.group.add(eye);
+      }
     }
-    this.group.position.set(x, 0, z);
-    parent.add(this.group);
-  }
-  update(dt, playerPos) {
-    const dir = playerPos.clone().sub(this.group.position);
-    dir.y = 0;
-    const dist = dir.length();
-    if (dist > 0.01) {
-      dir.normalize();
-      this.group.position.addScaledVector(dir, this.speed * dt);
-      this.group.rotation.y = Math.atan2(dir.x, dir.z);
-    }
-    this.walkPhase += dt * (3 + this.speed);
-    this.body.rotation.x = 0.12 + Math.sin(this.walkPhase) * 0.03;
-    this.group.position.y = Math.abs(Math.sin(this.walkPhase)) * 0.04;
-    if (this.flashTimer > 0) {
-      this.flashTimer = Math.max(0, this.flashTimer - dt);
-      this.bodyMat.emissiveIntensity = this.flashTimer / FLASH_TIME;
-    }
-  }
-  /** Fog rule: body visible only inside the lantern light radius. */
-  applyFog(distToPlayer, lightRadius) {
-    const visible = distToPlayer < lightRadius;
-    for (const part of this.bodyParts) part.visible = visible;
-  }
-  /** Returns true when this hit killed the Brute. */
-  takeDamage(amount) {
-    this.hp -= amount;
-    this.flashTimer = FLASH_TIME;
-    if (this.hp <= 0) {
-      this.dead = true;
-      return true;
-    }
-    return false;
-  }
-  /** Frees the cloned body material (called on kill / night clear). */
-  dispose() {
-    this.bodyMat.dispose();
+    this.group.scale.setScalar(this.baseScale);
   }
 };
 
 // objects/boss.ts
-var geoCloak2 = latheGeometry([
+var BOSS_MAX_HP = 36;
+var geoRobe = latheGeometry([
   [1e-3, 0],
-  [1, 0],
-  [1.12, 0.1],
-  [1.05, 0.4],
-  [0.9, 1],
-  [0.72, 1.8],
-  [0.58, 2.4],
-  [0.45, 2.75],
-  [0.3, 2.95],
-  [1e-3, 3]
-]);
-var geoHem = new Zo(1.06, 0.07, 8, 32);
-var geoHead3 = new Br(0.5, 16, 12);
-var geoHat = latheGeometry([
+  [0.58, 0],
+  [0.64, 0.08],
+  [0.58, 0.4],
+  [0.5, 0.85],
+  [0.44, 1.2],
+  [0.38, 1.48],
+  [1e-3, 1.6]
+], 16);
+var geoCowl2 = latheGeometry([
+  [1e-3, 1.44],
+  [0.42, 1.46],
+  [0.46, 1.68],
+  [0.36, 1.9],
+  [0.18, 2.04],
+  [1e-3, 2.1]
+], 14);
+var geoDogeBackMantle = new wr(0.4, 0.62, 1.35, 18, 1, true, Math.PI * 0.6, Math.PI * 0.8);
+var geoErmineCape = latheGeometry([
+  [0.34, 1.15],
+  [0.58, 1.18],
+  [0.62, 1.32],
+  [0.44, 1.48],
+  [0.32, 1.52]
+], 18);
+var geoErmineSpot = new Br(0.025, 6, 4);
+var geoCornoBase = new wr(0.28, 0.32, 0.24, 14);
+var geoCornoHorn = new Cr(0.16, 0.36, 10);
+var geoCornoBand = new Zo(0.3, 0.032, 8, 20);
+var bossMaskShape = new Ki();
+bossMaskShape.moveTo(-0.32, 0.16);
+bossMaskShape.quadraticCurveTo(-0.34, 0.34, 0, 0.36);
+bossMaskShape.quadraticCurveTo(0.34, 0.34, 0.32, 0.16);
+bossMaskShape.quadraticCurveTo(0.26, -0.16, 0, -0.34);
+bossMaskShape.quadraticCurveTo(-0.26, -0.16, -0.32, 0.16);
+var geoBossMask = new Go(bossMaskShape, {
+  depth: 0.09,
+  bevelEnabled: true,
+  bevelThickness: 0.03,
+  bevelSize: 0.03,
+  bevelSegments: 2,
+  curveSegments: 14
+});
+var geoEyeSocket2 = new Br(0.06, 8, 6);
+var geoSkullCrack = new Ji(0.02, 0.26, 0.025);
+var geoStaff = new wr(0.04, 0.045, 2.35, 10);
+var geoOarBlade = new Ji(0.22, 0.65, 0.04);
+var geoLanternCage2 = latheGeometry([
   [1e-3, 0],
-  [0.55, 0],
-  [0.62, 0.12],
-  [0.55, 0.45],
-  [0.4, 0.85],
-  [0.2, 1.1],
-  [1e-3, 1.25]
-]);
-var geoHatBrim2 = new wr(0.95, 0.95, 0.08, 24);
-var geoHatBand = new Zo(0.6, 0.045, 8, 24);
-var geoPole2 = new wr(0.07, 0.07, 3.6, 10);
-var geoPoleTip = new Br(0.12, 12, 10);
-var geoEyes2 = new Ji(0.62, 0.16, 0.1);
-var geoTelegraph = new Xo(0.8, 1, 48);
-var geoTelegraphDisc = new Do(1, 48);
-var matTelegraph = new Ln({
-  color: 16723502,
-  transparent: true,
-  opacity: 0.55,
-  side: Un
-});
-var matTelegraphDisc = new Ln({
-  color: 13974074,
-  transparent: true,
-  opacity: 0.1,
-  side: Un,
-  depthWrite: false
-});
-for (const g of [geoHem, geoHead3, geoHatBrim2, geoHatBand, geoPole2, geoPoleTip, geoEyes2, geoTelegraph, geoTelegraphDisc]) {
+  [0.14, 0],
+  [0.19, 0.05],
+  [0.2, 0.18],
+  [0.17, 0.3],
+  [0.1, 0.38],
+  [1e-3, 0.42]
+], 6);
+var geoLanternCore2 = new wr(0.11, 0.1, 0.22, 6);
+var geoOrb = new Or(0.22, 1);
+var geoOrbRing = new Zo(0.28, 0.025, 6, 16);
+var geoDangerDisc = new Do(1.85, 32);
+var geoDangerRing = new Xo(1.7, 1.9, 32);
+var geoProjectile = new Or(0.36, 1);
+var geoBossHitRing = new Xo(0.75, 1, 32);
+var geoNovaRing = new Xo(0.84, 1, 48);
+for (const g of [
+  geoRobe,
+  geoCowl2,
+  geoDogeBackMantle,
+  geoErmineCape,
+  geoErmineSpot,
+  geoCornoBase,
+  geoCornoHorn,
+  geoCornoBand,
+  geoBossMask,
+  geoEyeSocket2,
+  geoSkullCrack,
+  geoStaff,
+  geoOarBlade,
+  geoLanternCage2,
+  geoLanternCore2,
+  geoOrb,
+  geoOrbRing,
+  geoDangerDisc,
+  geoDangerRing,
+  geoProjectile,
+  geoBossHitRing,
+  geoNovaRing
+]) {
   g.userData.shared = true;
 }
-matTelegraph.userData.shared = true;
-matTelegraphDisc.userData.shared = true;
-var BOSS_MAX_HP = 30;
-var SWEEP_RADIUS = 3.6;
-var SWEEP_INTERVAL = 4.5;
-var WINDUP = 0.8;
-var Ferryman = class {
+var Boss = class {
   group = new fi();
-  name = "THE FERRYMAN";
-  kind = "ferryman";
   hp;
   maxHp;
   speed;
-  radius = 1.1;
-  dead = false;
-  /** Game time of the last Orbiting Blades hit — bosses share the enemies'
-   * 0.4 s blade-hit immunity (see weapons.ts); without it a blade in
-   * contact deals full damage every frame. */
-  lastBladeHit = -99;
-  /** True for exactly one frame when the sweep lands. Read it, then it clears. */
-  sweepLanded = false;
-  sweepTimer = 2.5;
-  windupTimer = 0;
-  telegraph;
-  telegraphDisc;
-  pole;
-  cloak;
-  walkPhase = 0;
-  /**
-   * hp/speed default to the night-2 base stats (30 / 1.15). Endless boss
-   * cycles pass the scaled values from bossForNight() (DESIGN-ENDLESS.md
-   * §2b) — the class itself knows nothing about cycles.
-   */
-  constructor(parent, x, z, hp2 = BOSS_MAX_HP, speed = 1.15) {
+  flashTimer = 0;
+  throwAtk = {
+    phase: "idle",
+    target: new C(),
+    landed: false,
+    hitPlayer: false
+  };
+  baseScale = 1.5;
+  robeMaterial;
+  originalEmissiveColor;
+  originalEmissiveIntensity;
+  hitRing;
+  parent;
+  attackCooldown = 2.6;
+  attackTimer = 0;
+  attackCycle = 0;
+  startPos = new C();
+  zoneGroup;
+  zoneDisc;
+  projectile;
+  // Special attack pools
+  fanProjectiles = [];
+  novas = [];
+  hazards = [];
+  constructor(parent, x, z, hp2, speed, robeMat) {
+    this.parent = parent;
     this.hp = hp2;
     this.maxHp = hp2;
     this.speed = speed;
-    const cloak = new Se(geoCloak2, matClothDark);
-    cloak.position.y = 0;
-    cloak.castShadow = true;
-    this.cloak = cloak;
-    this.group.add(cloak);
-    const hem = new Se(geoHem, matGold);
-    hem.rotation.x = Math.PI / 2;
-    hem.position.y = 0.18;
-    this.group.add(hem);
-    const head = new Se(geoHead3, matMaskPale);
-    head.position.y = 3.1;
-    this.group.add(head);
-    const hat = new Se(geoHat, matHoodDark);
-    hat.position.y = 3.4;
-    this.group.add(hat);
-    const brim = new Se(geoHatBrim2, matHoodDark);
-    brim.position.y = 3.42;
-    this.group.add(brim);
-    const band = new Se(geoHatBand, matGold);
-    band.rotation.x = Math.PI / 2;
-    band.position.y = 3.52;
-    this.group.add(band);
-    const eyes = new Se(geoEyes2, matEyes);
-    eyes.position.set(0, 3.15, 0.48);
-    this.group.add(eyes);
-    this.pole = new Se(geoPole2, matWoodDark);
-    this.pole.position.set(1.25, 1.8, 0.2);
-    this.pole.rotation.z = 0.25;
-    this.group.add(this.pole);
-    const tip = new Se(geoPoleTip, matGold);
-    tip.position.set(0, 1.82, 0);
-    this.pole.add(tip);
-    this.telegraph = new Se(geoTelegraph, matTelegraph);
-    this.telegraph.rotation.x = -Math.PI / 2;
-    this.telegraph.position.y = 0.06;
-    this.telegraph.scale.setScalar(SWEEP_RADIUS);
-    this.telegraph.visible = false;
-    this.group.add(this.telegraph);
-    this.telegraphDisc = new Se(geoTelegraphDisc, matTelegraphDisc);
-    this.telegraphDisc.rotation.x = -Math.PI / 2;
-    this.telegraphDisc.position.y = 0.04;
-    this.telegraphDisc.scale.setScalar(SWEEP_RADIUS);
-    this.telegraphDisc.visible = false;
-    this.group.add(this.telegraphDisc);
-    const glow = makeGlowSprite(13974074, 5, 0.16);
-    glow.position.set(0, 1.8, 0);
-    this.group.add(glow);
+    this.robeMaterial = robeMat.clone();
+    this.originalEmissiveColor = this.robeMaterial.emissive.getHex();
+    this.originalEmissiveIntensity = this.robeMaterial.emissiveIntensity;
+    const robe = new Se(geoRobe, this.robeMaterial);
+    robe.castShadow = true;
+    this.group.add(robe);
+    const hitRingMat = new Ln({
+      color: 16770180,
+      transparent: true,
+      opacity: 0,
+      side: Un,
+      blending: Au,
+      depthWrite: false
+    });
+    this.hitRing = new Se(geoBossHitRing, hitRingMat);
+    this.hitRing.rotation.x = -Math.PI / 2;
+    this.hitRing.position.y = 0.06;
+    this.hitRing.visible = false;
+    this.group.add(this.hitRing);
+    this.zoneGroup = new fi();
+    const discMat = new Ln({
+      color: 14427686,
+      transparent: true,
+      opacity: 0.25,
+      side: Un,
+      depthWrite: false
+    });
+    this.zoneDisc = new Se(geoDangerDisc, discMat);
+    this.zoneDisc.rotation.x = -Math.PI / 2;
+    this.zoneGroup.add(this.zoneDisc);
+    const borderMat = new Ln({
+      color: 16281969,
+      transparent: true,
+      opacity: 0.85,
+      side: Un,
+      depthWrite: false
+    });
+    const border = new Se(geoDangerRing, borderMat);
+    border.rotation.x = -Math.PI / 2;
+    this.zoneGroup.add(border);
+    this.zoneGroup.position.y = 0.07;
+    this.zoneGroup.visible = false;
+    parent.add(this.zoneGroup);
+    this.projectile = new Se(geoProjectile, matGold);
+    this.projectile.visible = false;
+    parent.add(this.projectile);
     this.group.position.set(x, 0, z);
     parent.add(this.group);
   }
-  update(dt, playerPos) {
-    if (this.dead) return;
-    this.sweepLanded = false;
-    if (this.windupTimer > 0) {
-      this.windupTimer -= dt;
-      this.pole.rotation.z = 0.25 + (1 - this.windupTimer / WINDUP) * 1.1;
-      const pulse = 0.45 + 0.35 * Math.sin(this.windupTimer * 30);
-      this.telegraph.material.opacity = pulse;
-      this.telegraphDisc.material.opacity = 0.08 + 0.06 * Math.sin(this.windupTimer * 30);
-      if (this.windupTimer <= 0) {
-        this.sweepLanded = true;
-        this.telegraph.visible = false;
-        this.telegraphDisc.visible = false;
-        this.pole.rotation.z = 0.25;
-      }
-      return;
-    }
-    const dir = playerPos.clone().sub(this.group.position);
-    dir.y = 0;
-    const dist = dir.length();
-    if (dist > 0.01) {
-      dir.normalize();
-      this.group.position.addScaledVector(dir, this.speed * dt);
-      this.group.rotation.y = Math.atan2(dir.x, dir.z);
-    }
-    this.walkPhase += dt * 2.2;
-    this.cloak.position.y = Math.sin(this.walkPhase) * 0.07;
-    this.group.rotation.z = Math.sin(this.walkPhase * 0.5) * 0.015;
-    this.sweepTimer -= dt;
-    if (this.sweepTimer <= 0) {
-      this.windupTimer = WINDUP;
-      this.sweepTimer = SWEEP_INTERVAL;
-      this.telegraph.visible = true;
-      this.telegraphDisc.visible = true;
-    }
+  get dead() {
+    return this.hp <= 0;
   }
-  playerInSweep(playerPos) {
-    const dx2 = playerPos.x - this.group.position.x;
-    const dz = playerPos.z - this.group.position.z;
-    return dx2 * dx2 + dz * dz < SWEEP_RADIUS * SWEEP_RADIUS;
-  }
-  /** Returns true when this hit killed the boss. */
+  /** Blade-hit cooldown timestamp (0.4s, used by Orbiting Blades). */
+  lastBladeHit = -99;
+  /**
+   * Apply weapon damage. Returns true when this hit killed the boss.
+   * Every hit flashes (hit-ring + emissive + squash recoil) via flash().
+   */
   takeDamage(amount) {
     this.hp -= amount;
-    if (this.hp <= 0) {
-      this.dead = true;
-      return true;
-    }
-    return false;
+    this.flash();
+    return this.hp <= 0;
   }
-};
-var geoDogeCloak = latheGeometry([
-  [1e-3, 0],
-  [1.05, 0],
-  [1.15, 0.1],
-  [1.08, 0.4],
-  [0.95, 1],
-  [0.78, 1.8],
-  [0.62, 2.5],
-  [0.48, 3],
-  [0.32, 3.3],
-  [1e-3, 3.4]
-]);
-var geoDogeHem = new Zo(1.08, 0.09, 8, 32);
-var geoDogeCollar = new Zo(0.5, 0.08, 8, 24);
-var geoDogeHead = new Br(0.5, 16, 12);
-var geoDogeCap = latheGeometry([
-  [1e-3, 0],
-  [0.5, 0],
-  [0.56, 0.15],
-  [0.48, 0.5],
-  [0.32, 0.85],
-  [0.12, 1.05],
-  [1e-3, 1.15]
-]);
-var geoDogeCapBand = new Zo(0.52, 0.05, 8, 24);
-var geoDogeEyes = new Ji(0.7, 0.18, 0.1);
-var geoScepter = new wr(0.06, 0.06, 3.4, 10);
-var geoScepterOrb = new Br(0.14, 12, 10);
-var matShadowEyes = new Ln({ color: 12290303 });
-for (const g of [geoDogeHem, geoDogeCollar, geoDogeHead, geoDogeCapBand, geoDogeEyes, geoScepter, geoScepterOrb]) {
-  g.userData.shared = true;
-}
-matShadowEyes.userData.shared = true;
-function buildDogeFigure(group, cloakMat, capMat, eyeMat, glowColor) {
-  const cloak = new Se(geoDogeCloak, cloakMat);
-  cloak.position.y = 0;
-  cloak.castShadow = true;
-  group.add(cloak);
-  const hem = new Se(geoDogeHem, matGold);
-  hem.rotation.x = Math.PI / 2;
-  hem.position.y = 0.18;
-  group.add(hem);
-  const collar = new Se(geoDogeCollar, matErmine);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.y = 3;
-  group.add(collar);
-  const head = new Se(geoDogeHead, matGold);
-  head.position.y = 3.5;
-  group.add(head);
-  const cap = new Se(geoDogeCap, capMat);
-  cap.position.y = 3.8;
-  cap.rotation.x = 0.3;
-  group.add(cap);
-  const band = new Se(geoDogeCapBand, matGold);
-  band.rotation.x = Math.PI / 2;
-  band.position.y = 3.92;
-  group.add(band);
-  const eyes = new Se(geoDogeEyes, eyeMat);
-  eyes.position.set(0, 3.55, 0.48);
-  group.add(eyes);
-  const scepter = new Se(geoScepter, matWoodDark);
-  scepter.position.set(1.3, 1.7, 0.2);
-  scepter.rotation.z = 0.25;
-  group.add(scepter);
-  const orb = new Se(geoScepterOrb, matGold);
-  orb.position.set(0, 1.72, 0);
-  scepter.add(orb);
-  const glow = makeGlowSprite(glowColor, 5.5, 0.16);
-  glow.position.set(0, 1.9, 0);
-  group.add(glow);
-  return { cloak, scepter };
-}
-var DOGE_MAX_HP = 60;
-var DOGE_SWEEP_RADIUS = 4.2;
-var DOGE_SWEEP_INTERVAL = 4;
-var DOGE_WINDUP = 0.8;
-var MaskedDoge = class {
-  group = new fi();
-  name = "THE MASKED DOGE";
-  kind = "doge";
-  hp;
-  maxHp;
-  speed;
-  radius = 1.2;
-  dead = false;
-  /** Game time of the last Orbiting Blades hit — bosses share the enemies'
-   * 0.4 s blade-hit immunity (see weapons.ts); without it a blade in
-   * contact deals full damage every frame. */
-  lastBladeHit = -99;
-  /** True for exactly one frame when a sweep lands. Read it, then it clears. */
-  sweepLanded = false;
-  sweepTimer = 2.5;
-  windupTimer = 0;
-  sweepsLeft = 0;
-  telegraph;
-  telegraphDisc;
-  scepter;
-  cloak;
-  walkPhase = 0;
-  /** hp/speed default to the night-4 base stats (60 / 1.3); endless cycles
-   * pass the scaled values from bossForNight(). */
-  constructor(parent, x, z, hp2 = DOGE_MAX_HP, speed = 1.3) {
-    this.hp = hp2;
-    this.maxHp = hp2;
-    this.speed = speed;
-    const figure = buildDogeFigure(this.group, matDogeCrimson, matDogeCrimson, matEyes, 14199114);
-    this.cloak = figure.cloak;
-    this.scepter = figure.scepter;
-    this.telegraph = new Se(geoTelegraph, matTelegraph);
-    this.telegraph.rotation.x = -Math.PI / 2;
-    this.telegraph.position.y = 0.06;
-    this.telegraph.scale.setScalar(DOGE_SWEEP_RADIUS);
-    this.telegraph.visible = false;
-    this.group.add(this.telegraph);
-    this.telegraphDisc = new Se(geoTelegraphDisc, matTelegraphDisc);
-    this.telegraphDisc.rotation.x = -Math.PI / 2;
-    this.telegraphDisc.position.y = 0.04;
-    this.telegraphDisc.scale.setScalar(DOGE_SWEEP_RADIUS);
-    this.telegraphDisc.visible = false;
-    this.group.add(this.telegraphDisc);
-    this.group.position.set(x, 0, z);
-    parent.add(this.group);
+  /** Clear visual feedback when hit by player weapons. */
+  flash() {
+    this.flashTimer = 0.16;
+    this.robeMaterial.emissive.setHex(16771496);
+    this.robeMaterial.emissiveIntensity = 2.2;
+    this.hitRing.visible = true;
+    this.hitRing.scale.setScalar(0.85);
+    this.hitRing.material.opacity = 0.92;
+  }
+  spawnFanWave(playerPos) {
+    const dir = playerPos.clone().sub(this.group.position);
+    dir.y = 0;
+    const baseAngle = dir.lengthSq() > 1e-3 ? Math.atan2(dir.x, dir.z) : 0;
+    for (const offset of [-0.36, 0, 0.36]) {
+      const a = baseAngle + offset;
+      const mesh = new Se(geoProjectile, matGhostLantern);
+      mesh.position.set(
+        this.group.position.x + Math.sin(a) * 1.4,
+        0.75,
+        this.group.position.z + Math.cos(a) * 1.4
+      );
+      this.parent.add(mesh);
+      this.fanProjectiles.push({
+        mesh,
+        vel: new C(Math.sin(a) * 8.6, 0, Math.cos(a) * 8.6),
+        life: 2.6
+      });
+    }
+  }
+  spawnGoldenNova() {
+    const novaMat = new Ln({
+      color: 16765545,
+      transparent: true,
+      opacity: 0.92,
+      side: Un,
+      blending: Au,
+      depthWrite: false
+    });
+    const mesh = new Se(geoNovaRing, novaMat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(this.group.position.x, 0.14, this.group.position.z);
+    mesh.scale.setScalar(1.5);
+    this.parent.add(mesh);
+    this.novas.push({
+      mesh,
+      radius: 1.5,
+      maxRadius: 9.2,
+      speed: 7.4,
+      hit: false
+    });
+  }
+  spawnCipherEruption(playerPos) {
+    for (let i = 0; i < 3; i++) {
+      const angle = i / 3 * Math.PI * 2 + Math.random() * 0.8;
+      const dist = i === 0 ? 0.4 : 2.3 + Math.random() * 1.2;
+      const hx2 = bg.clamp(playerPos.x + Math.cos(angle) * dist, BOUNDS.minX + 1.5, BOUNDS.maxX - 1.5);
+      const hz = bg.clamp(playerPos.z + Math.sin(angle) * dist, BOUNDS.minZ + 1.5, BOUNDS.maxZ - 1.5);
+      const hzGroup = new fi();
+      hzGroup.position.set(hx2, 0.08, hz);
+      const discMat = new Ln({
+        color: 11032055,
+        transparent: true,
+        opacity: 0.2,
+        side: Un,
+        depthWrite: false
+      });
+      const disc = new Se(geoDangerDisc, discMat);
+      disc.rotation.x = -Math.PI / 2;
+      hzGroup.add(disc);
+      const borderMat = new Ln({
+        color: 14202110,
+        transparent: true,
+        opacity: 0.82,
+        side: Un,
+        depthWrite: false
+      });
+      const border = new Se(geoDangerRing, borderMat);
+      border.rotation.x = -Math.PI / 2;
+      hzGroup.add(border);
+      this.parent.add(hzGroup);
+      this.hazards.push({
+        group: hzGroup,
+        disc,
+        timer: 0.95,
+        maxTime: 0.95,
+        exploded: false
+      });
+    }
   }
   update(dt, playerPos) {
-    if (this.dead) return;
-    this.sweepLanded = false;
-    if (this.windupTimer > 0) {
-      const total = this.sweepsLeft === 2 ? DOGE_WINDUP : 0.6;
-      this.windupTimer -= dt;
-      this.scepter.rotation.z = 0.25 + (1 - Math.max(this.windupTimer, 0) / total) * 1.1;
-      const pulse = 0.45 + 0.35 * Math.sin(this.windupTimer * 30);
-      this.telegraph.material.opacity = pulse;
-      this.telegraphDisc.material.opacity = 0.08 + 0.06 * Math.sin(this.windupTimer * 30);
-      if (this.windupTimer <= 0) {
-        this.sweepLanded = true;
-        this.sweepsLeft -= 1;
-        if (this.sweepsLeft > 0) {
-          this.windupTimer = 0.6;
-        } else {
-          this.telegraph.visible = false;
-          this.telegraphDisc.visible = false;
-          this.scepter.rotation.z = 0.25;
+    this.throwAtk.landed = false;
+    this.throwAtk.hitPlayer = false;
+    const toPlayer = playerPos.clone().sub(this.group.position);
+    toPlayer.y = 0;
+    const dist = toPlayer.length();
+    if (dist > 1e-3) {
+      toPlayer.divideScalar(dist);
+      this.group.position.addScaledVector(toPlayer, this.speed * dt);
+      this.group.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+    }
+    this.group.position.x = bg.clamp(this.group.position.x, BOUNDS.minX, BOUNDS.maxX);
+    this.group.position.z = bg.clamp(this.group.position.z, BOUNDS.minZ, BOUNDS.maxZ);
+    if (this.throwAtk.phase === "idle") {
+      this.attackCooldown -= dt;
+      if (this.attackCooldown <= 0) {
+        this.attackCycle += 1;
+        this.throwAtk.phase = "windup";
+        this.attackTimer = 0.75;
+        this.throwAtk.target.set(
+          bg.clamp(playerPos.x, BOUNDS.minX + 1.5, BOUNDS.maxX - 1.5),
+          0,
+          bg.clamp(playerPos.z, BOUNDS.minZ + 1.5, BOUNDS.maxZ - 1.5)
+        );
+        this.zoneGroup.position.set(this.throwAtk.target.x, 0.07, this.throwAtk.target.z);
+        this.zoneGroup.visible = true;
+        if (this.attackCycle % 2 === 0) {
+          this.launchSpecialAttack(playerPos);
         }
       }
-      return;
+    } else if (this.throwAtk.phase === "windup") {
+      this.attackTimer -= dt;
+      const charge = 1 - Math.max(0, this.attackTimer / 0.75);
+      this.zoneDisc.scale.setScalar(0.35 + 0.65 * charge);
+      if (this.attackTimer <= 0) {
+        this.throwAtk.phase = "flight";
+        this.attackTimer = 0.45;
+        this.startPos.copy(this.group.position);
+        this.projectile.visible = true;
+      }
+    } else if (this.throwAtk.phase === "flight") {
+      this.attackTimer -= dt;
+      const t = 1 - Math.max(0, this.attackTimer / 0.45);
+      this.projectile.position.lerpVectors(this.startPos, this.throwAtk.target, t);
+      this.projectile.position.y = 1.4 + Math.sin(t * Math.PI) * 3.8;
+      this.projectile.rotation.x += dt * 10;
+      this.projectile.rotation.y += dt * 8;
+      if (this.attackTimer <= 0) {
+        this.throwAtk.phase = "idle";
+        this.throwAtk.landed = true;
+        this.zoneGroup.visible = false;
+        this.projectile.visible = false;
+        this.attackCooldown = 2.8;
+        const dx2 = playerPos.x - this.throwAtk.target.x;
+        const dz = playerPos.z - this.throwAtk.target.z;
+        if (dx2 * dx2 + dz * dz <= 1.85 * 1.85) {
+          this.throwAtk.hitPlayer = true;
+        }
+      }
     }
-    const dir = playerPos.clone().sub(this.group.position);
-    dir.y = 0;
-    const dist = dir.length();
-    if (dist > 0.01) {
-      dir.normalize();
-      this.group.position.addScaledVector(dir, this.speed * dt);
-      this.group.rotation.y = Math.atan2(dir.x, dir.z);
+    for (let i = this.fanProjectiles.length - 1; i >= 0; i--) {
+      const p = this.fanProjectiles[i];
+      p.life -= dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.rotation.y += dt * 6;
+      const dx2 = p.mesh.position.x - playerPos.x;
+      const dz = p.mesh.position.z - playerPos.z;
+      if (dx2 * dx2 + dz * dz < 0.9 * 0.9) {
+        this.throwAtk.landed = true;
+        this.throwAtk.hitPlayer = true;
+        p.life = 0;
+      }
+      if (p.life <= 0) {
+        this.parent.remove(p.mesh);
+        this.fanProjectiles.splice(i, 1);
+      }
     }
-    this.walkPhase += dt * 2.2;
-    this.cloak.position.y = Math.sin(this.walkPhase) * 0.07;
-    this.group.rotation.z = Math.sin(this.walkPhase * 0.5) * 0.015;
-    this.sweepTimer -= dt;
-    if (this.sweepTimer <= 0) {
-      this.windupTimer = DOGE_WINDUP;
-      this.sweepsLeft = 2;
-      this.sweepTimer = DOGE_SWEEP_INTERVAL;
-      this.telegraph.visible = true;
-      this.telegraphDisc.visible = true;
+    for (let i = this.novas.length - 1; i >= 0; i--) {
+      const n = this.novas[i];
+      n.radius += n.speed * dt;
+      n.mesh.scale.setScalar(n.radius);
+      const prog = n.radius / n.maxRadius;
+      n.mesh.material.opacity = 0.92 * (1 - prog * 0.85);
+      if (!n.hit) {
+        const dx2 = n.mesh.position.x - playerPos.x;
+        const dz = n.mesh.position.z - playerPos.z;
+        const d = Math.sqrt(dx2 * dx2 + dz * dz);
+        if (Math.abs(d - n.radius) < 0.75) {
+          n.hit = true;
+          this.throwAtk.landed = true;
+          this.throwAtk.hitPlayer = true;
+        }
+      }
+      if (n.radius >= n.maxRadius) {
+        this.parent.remove(n.mesh);
+        n.mesh.material.dispose();
+        this.novas.splice(i, 1);
+      }
+    }
+    for (let i = this.hazards.length - 1; i >= 0; i--) {
+      const h = this.hazards[i];
+      h.timer -= dt;
+      const charge = 1 - Math.max(0, h.timer / h.maxTime);
+      h.disc.material.opacity = 0.2 + charge * 0.55;
+      h.disc.scale.setScalar(0.35 + 0.65 * charge);
+      if (h.timer <= 0 && !h.exploded) {
+        h.exploded = true;
+        const dx2 = h.group.position.x - playerPos.x;
+        const dz = h.group.position.z - playerPos.z;
+        if (dx2 * dx2 + dz * dz <= 1.85 * 1.85) {
+          this.throwAtk.landed = true;
+          this.throwAtk.hitPlayer = true;
+        }
+      }
+      if (h.timer <= -0.18) {
+        for (const c of h.group.children) c.material.dispose();
+        this.parent.remove(h.group);
+        this.hazards.splice(i, 1);
+      }
+    }
+    if (this.flashTimer > 0) {
+      this.flashTimer -= dt;
+      const t = Math.max(0, this.flashTimer / 0.16);
+      this.group.scale.set(
+        this.baseScale * (1 + 0.09 * t),
+        this.baseScale * (1 - 0.06 * t),
+        this.baseScale * (1 + 0.09 * t)
+      );
+      this.hitRing.scale.setScalar(0.85 + (1 - t) * 0.95);
+      this.hitRing.material.opacity = 0.92 * t;
+      if (this.flashTimer <= 0) {
+        this.group.scale.setScalar(this.baseScale);
+        this.hitRing.visible = false;
+        this.robeMaterial.emissive.setHex(this.originalEmissiveColor);
+        this.robeMaterial.emissiveIntensity = this.originalEmissiveIntensity;
+      }
     }
   }
-  playerInSweep(playerPos) {
-    const dx2 = playerPos.x - this.group.position.x;
-    const dz = playerPos.z - this.group.position.z;
-    return dx2 * dx2 + dz * dz < DOGE_SWEEP_RADIUS * DOGE_SWEEP_RADIUS;
-  }
-  /** Returns true when this hit killed the boss. */
-  takeDamage(amount) {
-    this.hp -= amount;
-    if (this.hp <= 0) {
-      this.dead = true;
-      return true;
+  dispose() {
+    this.robeMaterial.dispose();
+    this.hitRing.material.dispose();
+    for (const c of this.zoneGroup.children) c.material.dispose();
+    this.parent.remove(this.zoneGroup);
+    this.parent.remove(this.projectile);
+    for (const p of this.fanProjectiles) this.parent.remove(p.mesh);
+    for (const n of this.novas) {
+      this.parent.remove(n.mesh);
+      n.mesh.material.dispose();
     }
-    return false;
+    for (const h of this.hazards) {
+      for (const c of h.group.children) c.material.dispose();
+      this.parent.remove(h.group);
+    }
   }
 };
-var SHADOW_MAX_HP = 90;
-var SHADOW_SWEEP_RADIUS = 4.6;
-var SHADOW_SWEEP_INTERVAL = 3.6;
-var SHADOW_WINDUP = 0.7;
-var ShadowDoge = class {
-  group = new fi();
-  name = "THE SHADOW OF THE DOGE";
+var Ferryman = class extends Boss {
+  name = "THE FERRYMAN";
+  kind = "ferryman";
+  constructor(parent, x, z, hp2, speed) {
+    super(parent, x, z, hp2, speed, matFerrymanTattered);
+    this.baseScale = 1.5;
+    const cowl = new Se(geoCowl2, this.robeMaterial);
+    cowl.castShadow = true;
+    this.group.add(cowl);
+    const mask = new Se(geoBossMask, matBonePale);
+    mask.position.set(0, 1.66, 0.34);
+    this.group.add(mask);
+    const crack = new Se(geoSkullCrack, matEyeSocket);
+    crack.position.set(-0.08, 1.76, 0.44);
+    crack.rotation.z = -0.35;
+    this.group.add(crack);
+    for (const ex2 of [-0.12, 0.12]) {
+      const eye = new Se(geoEyeSocket2, matEyeSocket);
+      eye.position.set(ex2, 1.7, 0.44);
+      this.group.add(eye);
+    }
+    const oar = new Se(geoStaff, matWoodDark);
+    oar.position.set(-0.62, 1.25, 0.12);
+    oar.rotation.z = 0.12;
+    this.group.add(oar);
+    const blade = new Se(geoOarBlade, matWoodDark);
+    blade.position.set(-0.74, 0.35, 0.12);
+    blade.rotation.z = 0.12;
+    this.group.add(blade);
+    const pole = new Se(geoStaff, matWoodDark);
+    pole.scale.set(0.7, 0.85, 0.7);
+    pole.position.set(0.68, 1, 0.25);
+    this.group.add(pole);
+    const cage = new Se(geoLanternCage2, matWoodDark);
+    cage.position.set(0.68, 1.55, 0.25);
+    this.group.add(cage);
+    const core = new Se(geoLanternCore2, matGhostLantern);
+    core.position.set(0.68, 1.74, 0.25);
+    this.group.add(core);
+    const glow = makeGlowSprite(3006640, 3, 0.65);
+    glow.position.set(0.68, 1.74, 0.25);
+    this.group.add(glow);
+    this.group.scale.setScalar(this.baseScale);
+  }
+  launchSpecialAttack(playerPos) {
+    this.spawnFanWave(playerPos);
+  }
+};
+var MaskedDoge = class extends Boss {
+  name = "THE MASKED DOGE";
+  kind = "doge";
+  constructor(parent, x, z, hp2, speed) {
+    super(parent, x, z, hp2, speed, matDogeCrimson);
+    this.baseScale = 1.85;
+    const backMantle = new Se(geoDogeBackMantle, matDogeCapeFiligree);
+    backMantle.position.set(0, 0.72, -0.02);
+    this.group.add(backMantle);
+    const ermine = new Se(geoErmineCape, matErmine);
+    this.group.add(ermine);
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2;
+      const spot = new Se(geoErmineSpot, matEyeSocket);
+      spot.position.set(Math.cos(a) * 0.56, 1.26, Math.sin(a) * 0.56);
+      this.group.add(spot);
+    }
+    const capBase = new Se(geoCornoBase, this.robeMaterial);
+    capBase.position.set(0, 1.94, 0);
+    this.group.add(capBase);
+    const capHorn = new Se(geoCornoHorn, this.robeMaterial);
+    capHorn.position.set(0, 2.15, -0.06);
+    capHorn.rotation.x = -0.35;
+    this.group.add(capHorn);
+    const capBand = new Se(geoCornoBand, matGold);
+    capBand.rotation.x = Math.PI / 2;
+    capBand.position.set(0, 1.84, 0);
+    this.group.add(capBand);
+    const mask = new Se(geoBossMask, matMaskPorcelain);
+    mask.position.set(0, 1.66, 0.32);
+    this.group.add(mask);
+    for (const ex2 of [-0.12, 0.12]) {
+      const eye = new Se(geoEyeSocket2, matEyeSocket);
+      eye.position.set(ex2, 1.7, 0.42);
+      this.group.add(eye);
+    }
+    const staff = new Se(geoStaff, matGold);
+    staff.position.set(0.72, 1.15, 0.25);
+    this.group.add(staff);
+    const orb = new Se(geoOrb, matGold);
+    orb.position.set(0.72, 2.38, 0.25);
+    this.group.add(orb);
+    const glow = makeGlowSprite(16765565, 3.2, 0.72);
+    glow.position.set(0.72, 2.38, 0.25);
+    this.group.add(glow);
+    this.group.scale.setScalar(this.baseScale);
+  }
+  launchSpecialAttack(_playerPos) {
+    this.spawnGoldenNova();
+  }
+};
+var ShadowDoge = class extends Boss {
+  name = "SHADOW OF THE DOGE";
   kind = "shadow";
-  hp;
-  maxHp;
-  speed;
-  radius = 1.2;
-  dead = false;
-  /** Game time of the last Orbiting Blades hit — bosses share the enemies'
-   * 0.4 s blade-hit immunity (see weapons.ts); without it a blade in
-   * contact deals full damage every frame. */
-  lastBladeHit = -99;
-  /** True for exactly one frame when a sweep lands. Read it, then it clears. */
-  sweepLanded = false;
-  sweepTimer = 2.5;
-  windupTimer = 0;
-  pendingStep = false;
-  telegraph;
-  telegraphDisc;
-  scepter;
-  cloak;
-  walkPhase = 0;
-  /** hp/speed default to the night-6 base stats (90 / 1.5); endless cycles
-   * pass the scaled values from bossForNight(). */
-  constructor(parent, x, z, hp2 = SHADOW_MAX_HP, speed = 1.5) {
-    this.hp = hp2;
-    this.maxHp = hp2;
-    this.speed = speed;
-    const figure = buildDogeFigure(this.group, matClothDark, matHoodDark, matShadowEyes, 9067766);
-    this.cloak = figure.cloak;
-    this.scepter = figure.scepter;
-    this.telegraph = new Se(geoTelegraph, matTelegraph);
-    this.telegraph.rotation.x = -Math.PI / 2;
-    this.telegraph.position.y = 0.06;
-    this.telegraph.scale.setScalar(SHADOW_SWEEP_RADIUS);
-    this.telegraph.visible = false;
-    this.group.add(this.telegraph);
-    this.telegraphDisc = new Se(geoTelegraphDisc, matTelegraphDisc);
-    this.telegraphDisc.rotation.x = -Math.PI / 2;
-    this.telegraphDisc.position.y = 0.04;
-    this.telegraphDisc.scale.setScalar(SHADOW_SWEEP_RADIUS);
-    this.telegraphDisc.visible = false;
-    this.group.add(this.telegraphDisc);
-    this.group.position.set(x, 0, z);
-    parent.add(this.group);
+  constructor(parent, x, z, hp2, speed) {
+    super(parent, x, z, hp2, speed, matShadowCloak);
+    this.baseScale = 1.9;
+    const backMantle = new Se(geoDogeBackMantle, matShadowCapeFiligree);
+    backMantle.position.set(0, 0.72, -0.02);
+    this.group.add(backMantle);
+    const shadowMantle = new Se(geoErmineCape, matShadowCloak);
+    this.group.add(shadowMantle);
+    const capBase = new Se(geoCornoBase, matShadowCloak);
+    capBase.position.set(0, 1.94, 0);
+    this.group.add(capBase);
+    const capHorn = new Se(geoCornoHorn, matShadowCloak);
+    capHorn.position.set(0, 2.15, -0.06);
+    capHorn.rotation.x = -0.35;
+    this.group.add(capHorn);
+    const capBand = new Se(geoCornoBand, matCipherViolet);
+    capBand.rotation.x = Math.PI / 2;
+    capBand.position.set(0, 1.84, 0);
+    this.group.add(capBand);
+    const mask = new Se(geoBossMask, matMaskPorcelain);
+    mask.position.set(0, 1.66, 0.32);
+    this.group.add(mask);
+    const vCrack = new Se(geoSkullCrack, matCipherViolet);
+    vCrack.position.set(-0.09, 1.76, 0.425);
+    vCrack.rotation.z = -0.3;
+    this.group.add(vCrack);
+    for (const ex2 of [-0.12, 0.12]) {
+      const eye = new Se(geoEyeSocket2, matEyesViolet);
+      eye.position.set(ex2, 1.7, 0.42);
+      this.group.add(eye);
+    }
+    const staff = new Se(geoStaff, matShadowCloak);
+    staff.position.set(0.72, 1.15, 0.25);
+    this.group.add(staff);
+    const orb = new Se(geoOrb, matShadowLantern);
+    orb.position.set(0.72, 2.38, 0.25);
+    this.group.add(orb);
+    const orbRing = new Se(geoOrbRing, matCipherViolet);
+    orbRing.position.set(0.72, 2.38, 0.25);
+    this.group.add(orbRing);
+    const glow = makeGlowSprite(12616956, 3.6, 0.78);
+    glow.position.set(0.72, 2.38, 0.25);
+    this.group.add(glow);
+    this.group.scale.setScalar(this.baseScale);
   }
-  shadowStep(playerPos) {
-    const angle = Math.random() * Math.PI * 2;
-    const x = bg.clamp(playerPos.x + Math.cos(angle) * 4, BOUNDS.minX + 2, BOUNDS.maxX - 2);
-    const z = bg.clamp(playerPos.z + Math.sin(angle) * 4, BOUNDS.minZ + 2, BOUNDS.maxZ - 2);
-    this.group.position.set(x, 0, z);
-  }
-  update(dt, playerPos) {
-    if (this.dead) return;
-    this.sweepLanded = false;
-    if (this.pendingStep) {
-      this.pendingStep = false;
-      this.shadowStep(playerPos);
-    }
-    if (this.windupTimer > 0) {
-      this.windupTimer -= dt;
-      this.scepter.rotation.z = 0.25 + (1 - Math.max(this.windupTimer, 0) / SHADOW_WINDUP) * 1.1;
-      const pulse = 0.45 + 0.35 * Math.sin(this.windupTimer * 30);
-      this.telegraph.material.opacity = pulse;
-      this.telegraphDisc.material.opacity = 0.08 + 0.06 * Math.sin(this.windupTimer * 30);
-      if (this.windupTimer <= 0) {
-        this.sweepLanded = true;
-        this.pendingStep = true;
-        this.telegraph.visible = false;
-        this.telegraphDisc.visible = false;
-        this.scepter.rotation.z = 0.25;
-      }
-      return;
-    }
-    const dir = playerPos.clone().sub(this.group.position);
-    dir.y = 0;
-    const dist = dir.length();
-    if (dist > 0.01) {
-      dir.normalize();
-      this.group.position.addScaledVector(dir, this.speed * dt);
-      this.group.rotation.y = Math.atan2(dir.x, dir.z);
-    }
-    this.walkPhase += dt * 2.2;
-    this.cloak.position.y = Math.sin(this.walkPhase) * 0.07;
-    this.group.rotation.z = Math.sin(this.walkPhase * 0.5) * 0.015;
-    this.sweepTimer -= dt;
-    if (this.sweepTimer <= 0) {
-      this.windupTimer = SHADOW_WINDUP;
-      this.sweepTimer = SHADOW_SWEEP_INTERVAL;
-      this.telegraph.visible = true;
-      this.telegraphDisc.visible = true;
-    }
-  }
-  playerInSweep(playerPos) {
-    const dx2 = playerPos.x - this.group.position.x;
-    const dz = playerPos.z - this.group.position.z;
-    return dx2 * dx2 + dz * dz < SHADOW_SWEEP_RADIUS * SHADOW_SWEEP_RADIUS;
-  }
-  /** Returns true when this hit killed the boss. */
-  takeDamage(amount) {
-    this.hp -= amount;
-    if (this.hp <= 0) {
-      this.dead = true;
-      return true;
-    }
-    return false;
+  launchSpecialAttack(playerPos) {
+    this.spawnCipherEruption(playerPos);
   }
 };
 
 // objects/gems.ts
 var TIER_VALUE = { small: 1, medium: 3, large: 8 };
 var TIER_RADIUS = { small: 0.4, medium: 0.54, large: 0.68 };
-var TIER_GLOW = { small: 1.7, medium: 2.1, large: 2.6 };
-var geoSmall = new Or(TIER_RADIUS.small, 0);
+var TIER_GLOW = { small: 1.8, medium: 2.2, large: 2.8 };
+var geoSmall = new wr(TIER_RADIUS.small, TIER_RADIUS.small * 0.75, 0.26, 6);
 var geoMedium = new Or(TIER_RADIUS.medium, 0);
-var geoLarge = new Or(TIER_RADIUS.large, 0);
+var geoLarge = new wr(TIER_RADIUS.large, TIER_RADIUS.large, 0.22, 8);
+var geoSealRim = new Zo(0.56, 0.045, 6, 8);
 var matSmall = new Vr({
-  color: 3832789,
-  emissive: 1723034,
-  emissiveIntensity: 2.4,
+  color: 3718648,
+  emissive: 165063,
+  emissiveIntensity: 2.3,
   flatShading: true,
-  roughness: 0.3
+  roughness: 0.25,
+  metalness: 0.3
 });
 var matMedium = new Vr({
-  color: 4173402,
-  emissive: 1997365,
+  color: 3462041,
+  emissive: 366185,
   emissiveIntensity: 2.4,
   flatShading: true,
-  roughness: 0.3
+  roughness: 0.25,
+  metalness: 0.3
 });
 var matLarge = new Vr({
-  color: 13974074,
-  emissive: 9050650,
-  emissiveIntensity: 2.4,
+  color: 16007006,
+  emissive: 12456508,
+  emissiveIntensity: 2.5,
   flatShading: true,
-  roughness: 0.3
+  roughness: 0.3,
+  metalness: 0.2
 });
-for (const g of [geoSmall, geoMedium, geoLarge]) g.userData.shared = true;
+for (const g of [geoSmall, geoMedium, geoLarge, geoSealRim]) g.userData.shared = true;
 for (const m of [matSmall, matMedium, matLarge]) m.userData.shared = true;
 var GEO = { small: geoSmall, medium: geoMedium, large: geoLarge };
 var MAT = { small: matSmall, medium: matMedium, large: matLarge };
@@ -18500,21 +18606,28 @@ var Gem = class {
   mesh;
   value;
   phase = Math.random() * Math.PI * 2;
-  /** True once a Dawn Ember vacuumed the stage — this shard streaks home. */
   vacuumed = false;
   glow;
   constructor(tier, x, z) {
     this.value = TIER_VALUE[tier];
     this.mesh = new Se(GEO[tier], MAT[tier]);
-    this.mesh.position.set(x, 0.35, z);
-    this.glow = makeGlowSprite(16761446, TIER_GLOW[tier], 0.5);
-    this.glow.position.y = 0;
+    this.mesh.position.set(x, 0.38, z);
+    if (tier === "large") {
+      this.mesh.rotation.x = 0.55;
+      const rim = new Se(geoSealRim, matGold);
+      rim.rotation.x = Math.PI / 2;
+      this.mesh.add(rim);
+    }
+    this.glow = makeGlowSprite(
+      tier === "large" ? 16741775 : tier === "medium" ? 7268279 : 16765565,
+      TIER_GLOW[tier],
+      0.52
+    );
     this.mesh.add(this.glow);
   }
-  /** Breathing glow pulse, desynced per gem. */
   pulseGlow(time) {
     const mat = this.glow.material;
-    mat.opacity = 0.42 + 0.18 * Math.sin(time * 2.4 + this.phase);
+    mat.opacity = 0.44 + 0.18 * Math.sin(time * 2.5 + this.phase);
   }
   dispose() {
     ;
@@ -18531,13 +18644,11 @@ var GemPool = class {
   get count() {
     return this.gems.length;
   }
-  /** Total XP value of every uncollected shard on the stage. */
   get totalValue() {
     let total = 0;
     for (const gem of this.gems) total += gem.value;
     return total;
   }
-  /** Live gem positions, for the __foglight debug hook. */
   get positions() {
     return this.gems.map((g) => ({ x: g.mesh.position.x, z: g.mesh.position.z }));
   }
@@ -18547,11 +18658,6 @@ var GemPool = class {
     this.gems.push(gem);
     this.parent.add(gem.mesh);
   }
-  /**
-   * Dawn Ember vacuum (Alvin 29 Nov 06:39 WIB): every uncollected shard on
-   * the stage streaks to the player at once. Returns how many shards were
-   * caught by the vacuum (they still need a moment to fly home).
-   */
   vacuum() {
     let count = 0;
     for (const gem of this.gems) {
@@ -18562,18 +18668,13 @@ var GemPool = class {
     }
     return count;
   }
-  /**
-   * Collects shards the player walks over; vacuumed shards streak home and
-   * collect on arrival. Returns total XP collected this frame. A shard
-   * NEVER despawns — the only way out of the pool is collection.
-   */
   update(dt, playerPos) {
     let collected = 0;
     this.time += dt;
     for (let i = this.gems.length - 1; i >= 0; i--) {
       const gem = this.gems[i];
-      gem.mesh.rotation.y += dt * 2;
-      gem.mesh.position.y = 0.35 + Math.sin(this.time * 2 + gem.phase) * 0.08;
+      gem.mesh.rotation.y += dt * 2.1;
+      gem.mesh.position.y = 0.38 + Math.sin(this.time * 2.1 + gem.phase) * 0.08;
       gem.pulseGlow(this.time);
       const toPlayer = playerPos.clone().sub(gem.mesh.position);
       toPlayer.y = 0;
@@ -18600,10 +18701,11 @@ var GemPool = class {
 };
 
 // objects/raredrop.ts
-var geoCore = new Or(0.5, 0);
-var geoFlame = new Or(0.3, 0);
-var geoTongue = new Cr(0.16, 0.55, 8);
-var geoRing = new Zo(0.62, 0.045, 8, 32);
+var geoBrazierBowl = new wr(0.48, 0.24, 0.34, 8);
+var geoCore = new Or(0.42, 0);
+var geoFlame = new Or(0.26, 0);
+var geoTongue = new Cr(0.14, 0.5, 8);
+var geoRing = new Zo(0.64, 0.045, 8, 32);
 var geoBeacon = new wr(0.16, 0.16, 7, 12, 1, true);
 var geoBeaconWide = new wr(0.38, 0.38, 7, 12, 1, true);
 var matCore = new Vr({
@@ -18627,7 +18729,9 @@ var matTongue = new Vr({
   flatShading: true,
   roughness: 0.4
 });
-for (const g of [geoCore, geoFlame, geoTongue, geoRing, geoBeacon, geoBeaconWide]) g.userData.shared = true;
+for (const g of [geoBrazierBowl, geoCore, geoFlame, geoTongue, geoRing, geoBeacon, geoBeaconWide]) {
+  g.userData.shared = true;
+}
 for (const m of [matCore, matFlame, matTongue]) m.userData.shared = true;
 var COLLECT_RADIUS2 = 0.9;
 var Ember = class {
@@ -18640,18 +18744,21 @@ var Ember = class {
   beaconWide;
   time = Math.random() * 10;
   constructor(parent, x, z) {
+    const bowl = new Se(geoBrazierBowl, matBrass);
+    bowl.position.y = 0.58;
+    this.group.add(bowl);
     const core = new Se(geoCore, matCore);
-    core.position.y = 0.85;
+    core.position.y = 0.9;
     this.core = core;
     this.group.add(core);
     const flame = new Se(geoFlame, matFlame);
-    flame.position.y = 0.85;
+    flame.position.y = 0.9;
     this.flame = flame;
     this.group.add(flame);
     for (let i = 0; i < 3; i++) {
       const tongue = new Se(geoTongue, matTongue);
       const a = i / 3 * Math.PI * 2;
-      tongue.position.set(Math.cos(a) * 0.34, 0.95, Math.sin(a) * 0.34);
+      tongue.position.set(Math.cos(a) * 0.32, 1, Math.sin(a) * 0.32);
       tongue.rotation.z = -Math.cos(a) * 0.45;
       tongue.rotation.x = Math.sin(a) * 0.45;
       this.tongues.push(tongue);
@@ -18662,7 +18769,7 @@ var Ember = class {
     ring.position.y = 0.07;
     this.group.add(ring);
     this.glow = makeGlowSprite(16747050, 3.4, 0.55);
-    this.glow.position.y = 0.9;
+    this.glow.position.y = 0.95;
     this.group.add(this.glow);
     const beaconMat = new Ln({
       color: 16752174,
@@ -18696,8 +18803,8 @@ var Ember = class {
     this.flame.rotation.y -= dt * 2.4;
     this.flame.rotation.x += dt * 0.9;
     const bob = Math.sin(this.time * 2) * 0.07;
-    this.core.position.y = 0.85 + bob;
-    this.flame.position.y = 0.85 + bob;
+    this.core.position.y = 0.9 + bob;
+    this.flame.position.y = 0.9 + bob;
     const flicker = 1 + 0.08 * Math.sin(this.time * 7.3) + 0.05 * Math.sin(this.time * 11.7);
     this.core.scale.setScalar(flicker);
     for (let i = 0; i < this.tongues.length; i++) {
@@ -18718,51 +18825,73 @@ var Ember = class {
     this.beaconWide.material.dispose();
   }
 };
-var geoMaskFace = new Br(0.6, 20, 14);
+var vacMaskShape = new Ki();
+vacMaskShape.moveTo(-0.58, 0.22);
+vacMaskShape.quadraticCurveTo(-0.62, 0.48, -0.32, 0.45);
+vacMaskShape.quadraticCurveTo(0, 0.52, 0.32, 0.45);
+vacMaskShape.quadraticCurveTo(0.62, 0.48, 0.58, 0.22);
+vacMaskShape.quadraticCurveTo(0.48, -0.08, 0.3, -0.26);
+vacMaskShape.quadraticCurveTo(0.12, -0.44, 0, -0.46);
+vacMaskShape.quadraticCurveTo(-0.12, -0.44, -0.3, -0.26);
+vacMaskShape.quadraticCurveTo(-0.48, -0.08, -0.58, 0.22);
+var geoVacMaskFace = new Go(vacMaskShape, {
+  depth: 0.14,
+  bevelEnabled: true,
+  bevelThickness: 0.04,
+  bevelSize: 0.035,
+  bevelSegments: 2,
+  curveSegments: 16
+});
 var geoMaskEye = new Br(0.1, 10, 8);
-var geoMaskHalo = new Zo(0.85, 0.05, 8, 32);
+var geoMaskHalo = new Zo(0.88, 0.05, 8, 32);
+var geoMaskCipherRing = new Zo(1.04, 0.025, 6, 12);
 var matMaskCyan = new Vr({
   color: 2806980,
   emissive: 690842,
   emissiveIntensity: 2.6,
-  roughness: 0.35,
-  metalness: 0.4
+  roughness: 0.3,
+  metalness: 0.45
 });
 var matMaskHalo = new Ln({
   color: 6285532,
   transparent: true,
-  opacity: 0.7,
+  opacity: 0.75,
   side: Un
 });
-for (const g of [geoMaskFace, geoMaskEye, geoMaskHalo]) g.userData.shared = true;
+for (const g of [geoVacMaskFace, geoMaskEye, geoMaskHalo, geoMaskCipherRing]) g.userData.shared = true;
 matMaskCyan.userData.shared = true;
 matMaskHalo.userData.shared = true;
 var VacuumMask = class {
   group = new fi();
   mask;
+  cipherRing;
   glow;
   beacon;
   beaconWide;
   time = Math.random() * 10;
   constructor(parent, x, z) {
     const mask = new fi();
-    const face = new Se(geoMaskFace, matMaskCyan);
-    face.scale.set(1.4, 1.05, 0.5);
+    const face = new Se(geoVacMaskFace, matMaskCyan);
     mask.add(face);
-    for (const ex2 of [-0.24, 0.24]) {
+    for (const ex2 of [-0.23, 0.23]) {
       const eye = new Se(geoMaskEye, matEyeSocket);
-      eye.position.set(ex2, 0.08, 0.26);
+      eye.scale.set(1.25, 0.7, 0.6);
+      eye.position.set(ex2, 0.12, 0.17);
       mask.add(eye);
     }
     const halo = new Se(geoMaskHalo, matMaskHalo);
-    halo.position.z = -0.1;
+    halo.position.z = 0.02;
     mask.add(halo);
-    mask.rotation.x = -0.55;
-    mask.position.y = 1;
+    const cipherRing = new Se(geoMaskCipherRing, matMaskHalo);
+    cipherRing.position.z = -0.05;
+    this.cipherRing = cipherRing;
+    mask.add(cipherRing);
+    mask.rotation.x = -0.52;
+    mask.position.y = 1.05;
     this.mask = mask;
     this.group.add(mask);
-    this.glow = makeGlowSprite(2806980, 3.2, 0.55);
-    this.glow.position.y = 1;
+    this.glow = makeGlowSprite(2806980, 3.3, 0.55);
+    this.glow.position.y = 1.05;
     this.group.add(this.glow);
     const beaconMat = new Ln({
       color: 2806980,
@@ -18792,8 +18921,9 @@ var VacuumMask = class {
   }
   update(dt) {
     this.time += dt;
-    this.mask.position.y = 1 + Math.sin(this.time * 1.8) * 0.08;
-    this.mask.rotation.y += dt * 0.6;
+    this.mask.position.y = 1.05 + Math.sin(this.time * 1.8) * 0.08;
+    this.mask.rotation.y += dt * 0.75;
+    this.cipherRing.rotation.z -= dt * 1.8;
     const glowMat = this.glow.material;
     glowMat.opacity = 0.45 + 0.2 * Math.sin(this.time * 2.6);
     const beaconMat = this.beacon.material;
@@ -18808,38 +18938,105 @@ var VacuumMask = class {
     this.beaconWide.material.dispose();
   }
 };
+var heartShape = new Ki();
+heartShape.moveTo(0, 0.35);
+heartShape.bezierCurveTo(0, 0.55, -0.32, 0.55, -0.32, 0.3);
+heartShape.bezierCurveTo(-0.32, 0.1, 0, -0.06, 0, -0.32);
+heartShape.bezierCurveTo(0, -0.06, 0.32, 0.1, 0.32, 0.3);
+heartShape.bezierCurveTo(0.32, 0.55, 0, 0.55, 0, 0.35);
+var geoHeart = new Go(heartShape, {
+  depth: 0.14,
+  bevelEnabled: true,
+  bevelThickness: 0.035,
+  bevelSize: 0.035,
+  bevelSegments: 2,
+  curveSegments: 14
+});
+var geoHeartReliquary = new Zo(0.52, 0.04, 8, 24);
+var matHeart = new Vr({
+  color: 3124831,
+  emissive: 686643,
+  emissiveIntensity: 2.2,
+  roughness: 0.25,
+  metalness: 0.2
+});
+var matHeartRing = new Ln({
+  color: 4644990,
+  transparent: true,
+  opacity: 0.72,
+  side: Un
+});
+for (const g of [geoHeart, geoHeartReliquary]) g.userData.shared = true;
+matHeart.userData.shared = true;
+matHeartRing.userData.shared = true;
+var LagoonHeart = class {
+  group = new fi();
+  heart;
+  glow;
+  time = Math.random() * 10;
+  constructor(parent, x, z) {
+    const heart = new fi();
+    const face = new Se(geoHeart, matHeart);
+    heart.add(face);
+    const reliquary = new Se(geoHeartReliquary, matGold);
+    reliquary.position.set(0, 0.12, 0.06);
+    heart.add(reliquary);
+    heart.rotation.x = -0.52;
+    heart.position.y = 1.02;
+    this.heart = heart;
+    this.group.add(heart);
+    const ring = new Se(geoRing, matHeartRing);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.07;
+    this.group.add(ring);
+    this.glow = makeGlowSprite(4644990, 3, 0.5);
+    this.glow.position.y = 1.02;
+    this.group.add(this.glow);
+    this.group.position.set(x, 0, z);
+    this.group.name = "lagoon-heart";
+    parent.add(this.group);
+  }
+  update(dt) {
+    this.time += dt;
+    this.heart.position.y = 1.02 + Math.sin(this.time * 1.8) * 0.08;
+    this.heart.rotation.y += dt * 0.7;
+    const glowMat = this.glow.material;
+    glowMat.opacity = 0.42 + 0.18 * Math.sin(this.time * 2.6);
+  }
+  dispose() {
+    ;
+    this.glow.material.dispose();
+  }
+};
 var RareDropPool = class {
   embers = [];
   masks = [];
+  hearts = [];
   parent;
   constructor(parent) {
     this.parent = parent;
   }
   get count() {
-    return this.embers.length + this.masks.length;
+    return this.embers.length + this.masks.length + this.hearts.length;
   }
-  /** Live rare-drop positions by kind, for the __foglight debug hook. */
   get positions() {
     return {
       embers: this.embers.map((e) => ({ x: e.group.position.x, z: e.group.position.z })),
-      masks: this.masks.map((m) => ({ x: m.group.position.x, z: m.group.position.z }))
+      masks: this.masks.map((m) => ({ x: m.group.position.x, z: m.group.position.z })),
+      hearts: this.hearts.map((h) => ({ x: h.group.position.x, z: h.group.position.z }))
     };
   }
-  /** Spawns one rare drop; kind is random 50/50 unless forced (tests). */
   spawn(x, z, kind) {
     const rolled = kind ?? (Math.random() < 0.5 ? "ember" : "mask");
     if (rolled === "ember") this.embers.push(new Ember(this.parent, x, z));
     else this.masks.push(new VacuumMask(this.parent, x, z));
     return rolled;
   }
-  /**
-   * Animates both kinds and collects the ones the player walks over.
-   * Returns how many of each kind were collected this frame. Contact
-   * pickup only — a rare drop never drifts to the player on its own —
-   * and NEVER a despawn.
-   */
-  update(dt, playerPos) {
-    const collected = { attack: 0, vacuum: 0 };
+  spawnHeart(x, z) {
+    this.hearts.push(new LagoonHeart(this.parent, x, z));
+  }
+  update(dt, playerPos, hp2, maxHp) {
+    const collected = { attack: 0, vacuum: 0, heal: 0 };
     for (let i = this.embers.length - 1; i >= 0; i--) {
       const ember = this.embers[i];
       ember.update(dt);
@@ -18864,6 +19061,18 @@ var RareDropPool = class {
         this.masks.splice(i, 1);
       }
     }
+    for (let i = this.hearts.length - 1; i >= 0; i--) {
+      const heart = this.hearts[i];
+      heart.update(dt);
+      const toPlayer = playerPos.clone().sub(heart.group.position);
+      toPlayer.y = 0;
+      if (toPlayer.length() < COLLECT_RADIUS2 && hp2 < maxHp) {
+        collected.heal += 1;
+        heart.dispose();
+        this.parent.remove(heart.group);
+        this.hearts.splice(i, 1);
+      }
+    }
     return collected;
   }
   clear() {
@@ -18877,78 +19086,248 @@ var RareDropPool = class {
       this.parent.remove(mask.group);
     }
     this.masks.length = 0;
+    for (const heart of this.hearts) {
+      heart.dispose();
+      this.parent.remove(heart.group);
+    }
+    this.hearts.length = 0;
   }
 };
 
 // objects/chest.ts
-var geoBox = new Ji(1.1, 0.7, 0.8);
-var geoLid = new wr(0.42, 0.42, 1.1, 16, 1, false, 0, Math.PI);
-geoLid.rotateZ(Math.PI / 2);
-var geoBand = new Ji(1.14, 0.1, 0.84);
-for (const g of [geoBox, geoLid, geoBand]) g.userData.shared = true;
+var geoEnvelopeBody = new Ji(0.92, 0.06, 0.62);
+var geoGoldTrim = new Ji(0.96, 0.04, 0.66);
+var flapShape = new Ki();
+flapShape.moveTo(-0.44, 0);
+flapShape.lineTo(0.44, 0);
+flapShape.lineTo(0, -0.32);
+flapShape.closePath();
+var geoEnvelopeFlap = new Go(flapShape, {
+  depth: 0.025,
+  bevelEnabled: true,
+  bevelThickness: 8e-3,
+  bevelSize: 8e-3,
+  bevelSegments: 1
+});
+geoEnvelopeFlap.rotateX(Math.PI / 2);
+var geoRibbonBand = new Ji(0.11, 0.075, 0.64);
+var geoWaxSeal = new wr(0.15, 0.16, 0.045, 16);
+var geoSealCrest = new Or(0.075, 0);
+var geoGroundHalo = new Xo(0.55, 0.82, 32);
+var matHaloElite = new Ln({
+  color: 16766826,
+  transparent: true,
+  opacity: 0.55,
+  side: Un,
+  depthWrite: false
+});
+var matHaloBoss = new Ln({
+  color: 14202110,
+  transparent: true,
+  opacity: 0.65,
+  side: Un,
+  depthWrite: false
+});
+for (const g of [
+  geoEnvelopeBody,
+  geoGoldTrim,
+  geoEnvelopeFlap,
+  geoRibbonBand,
+  geoWaxSeal,
+  geoSealCrest,
+  geoGroundHalo
+]) {
+  g.userData.shared = true;
+}
+matHaloElite.userData.shared = true;
+matHaloBoss.userData.shared = true;
+var COLLECT_RADIUS3 = 1.45;
 var Chest = class {
   group = new fi();
   kind;
-  opened = false;
-  constructor(parent, x, z, kind = "boss") {
+  letterPivot = new fi();
+  halo;
+  glow;
+  phase = Math.random() * Math.PI * 2;
+  constructor(parent, x, z, kind = "elite") {
     this.kind = kind;
-    const box = new Se(geoBox, matWoodDark);
-    box.position.y = 0.35;
-    this.group.add(box);
-    const lid = new Se(geoLid, matBrass);
-    lid.position.y = 0.7;
-    this.group.add(lid);
-    for (const bx2 of [-0.3, 0.3]) {
-      const band = new Se(geoBand, matBrass);
-      band.position.set(bx2, 0.55, 0);
-      this.group.add(band);
-    }
-    const glow = makeGlowSprite(kind === "elite" ? 16769658 : 16757575, kind === "elite" ? 2.6 : 2, kind === "elite" ? 0.5 : 0.35);
-    glow.position.y = 1.3;
-    this.group.add(glow);
+    const isBoss = kind === "boss";
+    this.halo = new Se(geoGroundHalo, isBoss ? matHaloBoss : matHaloElite);
+    this.halo.rotation.x = -Math.PI / 2;
+    this.halo.position.y = 0.05;
+    if (isBoss) this.halo.scale.setScalar(1.25);
+    this.group.add(this.halo);
+    this.letterPivot.position.y = 0.72;
+    this.letterPivot.rotation.x = 0.38;
+    if (isBoss) this.letterPivot.scale.setScalar(1.22);
+    this.group.add(this.letterPivot);
+    const trim = new Se(geoGoldTrim, matGold);
+    trim.position.y = -0.015;
+    trim.castShadow = true;
+    this.letterPivot.add(trim);
+    const body = new Se(
+      geoEnvelopeBody,
+      isBoss ? matMaskPorcelain : matMaskPale
+    );
+    body.castShadow = true;
+    this.letterPivot.add(body);
+    const flap = new Se(
+      geoEnvelopeFlap,
+      isBoss ? matMaskPale : matMaskPorcelain
+    );
+    flap.position.set(0, 0.048, -0.29);
+    this.letterPivot.add(flap);
+    const ribbon = new Se(geoRibbonBand, matGold);
+    ribbon.position.y = 5e-3;
+    this.letterPivot.add(ribbon);
+    const seal = new Se(
+      geoWaxSeal,
+      isBoss ? matCipherViolet : matWaxSealCrimson
+    );
+    seal.position.set(0, 0.058, 0.02);
+    this.letterPivot.add(seal);
+    const crest = new Se(geoSealCrest, matGold);
+    crest.scale.set(1, 0.45, 1);
+    crest.position.set(0, 0.085, 0.02);
+    this.letterPivot.add(crest);
+    this.glow = makeGlowSprite(isBoss ? 14202110 : 16766826, isBoss ? 2.4 : 1.9, 0.65);
+    this.glow.position.y = 0.78;
+    this.group.add(this.glow);
     this.group.position.set(x, 0, z);
     parent.add(this.group);
   }
-  /** Returns true on the frame the player walks over the chest. */
-  checkCollect(playerPos) {
-    if (this.opened) return false;
-    const dx2 = playerPos.x - this.group.position.x;
-    const dz = playerPos.z - this.group.position.z;
-    if (dx2 * dx2 + dz * dz < 1.2 * 1.2) {
-      this.opened = true;
-      return true;
-    }
-    return false;
+  /**
+   * Animates gentle hovering & rotation, and checks player walk-over pickup.
+   * Compatible whether called as checkCollect(playerPos) or checkCollect(playerPos, dt).
+   */
+  checkCollect(playerPos, dt = 1 / 60) {
+    this.phase += dt * 3.2;
+    this.letterPivot.position.y = 0.72 + Math.sin(this.phase) * 0.1;
+    this.letterPivot.rotation.y += dt * 1.4;
+    this.halo.scale.setScalar((this.kind === "boss" ? 1.25 : 1) + Math.sin(this.phase * 1.5) * 0.08);
+    const dx2 = this.group.position.x - playerPos.x;
+    const dz = this.group.position.z - playerPos.z;
+    return dx2 * dx2 + dz * dz <= COLLECT_RADIUS3 * COLLECT_RADIUS3;
   }
 };
 
 // objects/secret.ts
-var geoFace = new Br(0.42, 20, 14);
-var geoEye2 = new Br(0.07, 10, 8);
-for (const g of [geoFace, geoEye2]) g.userData.shared = true;
+var faceShape = new Ki();
+faceShape.moveTo(-0.56, 0.2);
+faceShape.quadraticCurveTo(-0.58, 0.44, -0.3, 0.48);
+faceShape.quadraticCurveTo(0, 0.56, 0.3, 0.48);
+faceShape.quadraticCurveTo(0.58, 0.44, 0.56, 0.2);
+faceShape.quadraticCurveTo(0.5, -0.06, 0.34, -0.26);
+faceShape.quadraticCurveTo(0.16, -0.46, 0, -0.48);
+faceShape.quadraticCurveTo(-0.16, -0.46, -0.34, -0.26);
+faceShape.quadraticCurveTo(-0.5, -0.06, -0.56, 0.2);
+var geoFace = new Go(faceShape, {
+  depth: 0.14,
+  bevelEnabled: true,
+  bevelThickness: 0.05,
+  bevelSize: 0.04,
+  bevelSegments: 3,
+  curveSegments: 18
+});
+var geoGoldFrame = new Go(faceShape, {
+  depth: 0.11,
+  bevelEnabled: true,
+  bevelThickness: 0.045,
+  bevelSize: 0.085,
+  bevelSegments: 2,
+  curveSegments: 18
+});
+function eyeShape(cx2, cy2, slant) {
+  const s36 = new Ki();
+  s36.moveTo(cx2 - 0.11, cy2 - slant);
+  s36.quadraticCurveTo(cx2, cy2 + 0.055, cx2 + 0.11, cy2 + slant);
+  s36.quadraticCurveTo(cx2, cy2 - 0.055, cx2 - 0.11, cy2 - slant);
+  return s36;
+}
+var geoEyeL = new qo(eyeShape(-0.21, 0.11, -0.025), 14);
+var geoEyeR = new qo(eyeShape(0.21, 0.11, 0.025), 14);
+var geoEyeRimL = new Xo(0.085, 0.115, 16);
+var geoEyeRimR = new Xo(0.085, 0.115, 16);
+var geoNoseBridge = new Cr(0.075, 0.34, 4);
+var geoBrowCrest = new Zo(0.24, 0.028, 8, 20, Math.PI);
+var geoSecretRing = new Xo(0.68, 0.82, 32);
+var geoSecretDashed = new Xo(0.88, 0.94, 16);
+var matSecretSeal = new Ln({
+  color: 16765545,
+  transparent: true,
+  opacity: 0.65,
+  side: Un
+});
+for (const g of [
+  geoFace,
+  geoGoldFrame,
+  geoEyeL,
+  geoEyeR,
+  geoEyeRimL,
+  geoEyeRimR,
+  geoNoseBridge,
+  geoBrowCrest,
+  geoSecretRing,
+  geoSecretDashed
+]) {
+  g.userData.shared = true;
+}
+matSecretSeal.userData.shared = true;
 var Secret = class {
   group = new fi();
   revealed = false;
   mask;
+  sealGroup;
   glint;
   time = Math.random() * 10;
   constructor(parent, x, z) {
     const mask = new fi();
-    const face = new Se(geoFace, matGold);
-    face.scale.set(1.35, 1, 0.45);
+    const frame = new Se(geoGoldFrame, matGold);
+    frame.position.z = -0.02;
+    mask.add(frame);
+    const face = new Se(geoFace, matMaskPorcelain);
     mask.add(face);
-    for (const ex2 of [-0.16, 0.16]) {
-      const eye = new Se(geoEye2, matEyeSocket);
-      eye.position.set(ex2, 0.06, 0.17);
-      mask.add(eye);
-    }
-    mask.rotation.x = -0.55;
-    mask.position.y = 0.95;
+    const eyeL = new Se(geoEyeL, matEyeSocket);
+    eyeL.position.z = 0.195;
+    mask.add(eyeL);
+    const eyeR = new Se(geoEyeR, matEyeSocket);
+    eyeR.position.z = 0.195;
+    mask.add(eyeR);
+    const rimL = new Se(geoEyeRimL, matGold);
+    rimL.scale.set(1.15, 0.62, 1);
+    rimL.rotation.z = -0.15;
+    rimL.position.set(-0.21, 0.11, 0.198);
+    mask.add(rimL);
+    const rimR = new Se(geoEyeRimR, matGold);
+    rimR.scale.set(1.15, 0.62, 1);
+    rimR.rotation.z = 0.15;
+    rimR.position.set(0.21, 0.11, 0.198);
+    mask.add(rimR);
+    const nose = new Se(geoNoseBridge, matMaskPorcelain);
+    nose.position.set(0, -0.04, 0.21);
+    nose.rotation.x = 0.15;
+    mask.add(nose);
+    const crest = new Se(geoBrowCrest, matGold);
+    crest.position.set(0, 0.34, 0.19);
+    mask.add(crest);
+    mask.rotation.x = -0.48;
+    mask.position.y = 1.05;
     mask.visible = false;
     this.mask = mask;
     this.group.add(mask);
-    this.glint = makeGlowSprite(16761446, 1.8, 0.2);
-    this.glint.position.y = 0.95;
+    const sealGroup = new fi();
+    const ring1 = new Se(geoSecretRing, matSecretSeal);
+    ring1.rotation.x = -Math.PI / 2;
+    sealGroup.add(ring1);
+    const ring2 = new Se(geoSecretDashed, matSecretSeal);
+    ring2.rotation.x = -Math.PI / 2;
+    sealGroup.add(ring2);
+    sealGroup.position.y = 0.06;
+    sealGroup.visible = false;
+    this.sealGroup = sealGroup;
+    this.group.add(sealGroup);
+    this.glint = makeGlowSprite(16762982, 2, 0.22);
+    this.glint.position.y = 1.05;
     this.group.add(this.glint);
     this.group.position.set(x, 0, z);
     this.group.name = "secret";
@@ -18962,13 +19341,14 @@ var Secret = class {
     if (dist < lightRadius) this.revealed = true;
     else if (dist > lightRadius + 0.5) this.revealed = false;
     this.mask.visible = this.revealed;
-    this.mask.position.y = 0.95 + Math.sin(this.time * 1.8) * 0.08;
-    this.mask.rotation.y += dt * 0.6;
+    this.sealGroup.visible = this.revealed;
+    this.mask.position.y = 1.05 + Math.sin(this.time * 1.9) * 0.09;
+    this.mask.rotation.y += dt * 0.75;
+    this.sealGroup.rotation.y -= dt * 0.9;
     const mat = this.glint.material;
-    mat.opacity = this.revealed ? 0.55 : 0.14 + 0.08 * Math.sin(this.time * 2.2);
-    this.glint.scale.setScalar(this.revealed ? 2.2 : 1.8 + 0.25 * Math.sin(this.time * 2.2));
+    mat.opacity = this.revealed ? 0.62 : 0.15 + 0.08 * Math.sin(this.time * 2.2);
+    this.glint.scale.setScalar(this.revealed ? 2.5 : 1.9 + 0.25 * Math.sin(this.time * 2.2));
   }
-  /** True on the frame the player walks over the secret (radius ~1.0). */
   checkCollect(playerPos) {
     const dx2 = playerPos.x - this.group.position.x;
     const dz = playerPos.z - this.group.position.z;
@@ -19000,10 +19380,33 @@ function pickSecretPosition(playerX, playerZ, bounds) {
 }
 
 // objects/particles.ts
-var COUNT = 130;
-var BURST_POOL = 8;
-var BURST_LIFE = 0.4;
-function makeCloud(color, size, opacity, yMin, yMax) {
+var COUNT = 120;
+var BURST_POOL = 10;
+var BURST_LIFE = 0.42;
+var diamondTexture = null;
+function getDiamondCipherTexture() {
+  if (diamondTexture) return diamondTexture;
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+  ctx.beginPath();
+  ctx.moveTo(32, 6);
+  ctx.lineTo(54, 32);
+  ctx.lineTo(32, 58);
+  ctx.lineTo(10, 32);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255, 235, 180, 0.6)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(23, 23, 18, 18);
+  diamondTexture = new Th(canvas);
+  diamondTexture.userData.shared = true;
+  return diamondTexture;
+}
+function makeCloud(color, size, opacity, yMin, yMax, map) {
   const positions = new Float32Array(COUNT * 3);
   for (let i = 0; i < COUNT; i++) {
     positions[i * 3] = (Math.random() - 0.5) * 44;
@@ -19016,6 +19419,7 @@ function makeCloud(color, size, opacity, yMin, yMax) {
   const mat = new Ar({
     color,
     size,
+    map,
     transparent: true,
     opacity,
     blending: Au,
@@ -19025,11 +19429,11 @@ function makeCloud(color, size, opacity, yMin, yMax) {
   mat.userData.shared = true;
   return new Ro(geo, mat);
 }
-var warmCloud = makeCloud(16767392, 0.14, 0.5, 0.2, 3.2);
-var coolCloud = makeCloud(9413568, 0.09, 0.22, 0.3, 4.5);
-var EMBER_COUNT = 14;
+var warmCloud = makeCloud(16767392, 0.2, 0.55, 0.2, 3.2, getDiamondCipherTexture());
+var coolCloud = makeCloud(7268279, 0.16, 0.25, 0.3, 4.5, getGlowTexture());
+var EMBER_COUNT = 18;
 var EMBER_Y_MIN = 0.3;
-var EMBER_Y_MAX = 3.8;
+var EMBER_Y_MAX = 4;
 var emberPositions = new Float32Array(EMBER_COUNT * 3);
 var emberBaseX = new Float32Array(EMBER_COUNT);
 var emberBaseZ = new Float32Array(EMBER_COUNT);
@@ -19041,7 +19445,7 @@ for (let i = 0; i < EMBER_COUNT; i++) {
   emberBaseX[i] = (Math.random() - 0.5) * 32;
   emberBaseZ[i] = (Math.random() - 0.5) * 20;
   emberY[i] = EMBER_Y_MIN + Math.random() * (EMBER_Y_MAX - EMBER_Y_MIN);
-  emberSpeed[i] = 0.12 + Math.random() * 0.18;
+  emberSpeed[i] = 0.14 + Math.random() * 0.2;
   emberPhase[i] = Math.random() * Math.PI * 2;
   emberSway[i] = 0.3 + Math.random() * 0.5;
 }
@@ -19049,17 +19453,19 @@ var emberGeo = new Yt();
 emberGeo.setAttribute("position", new oe(emberPositions, 3));
 emberGeo.userData.shared = true;
 var emberMat = new Ar({
-  color: 16761446,
-  size: 0.4,
-  map: getGlowTexture(),
+  color: 16764789,
+  size: 0.44,
+  map: getDiamondCipherTexture(),
   transparent: true,
-  opacity: 0.75,
+  opacity: 0.8,
   blending: Au,
   depthWrite: false,
   sizeAttenuation: true
 });
 emberMat.userData.shared = true;
 var emberCloud = new Ro(emberGeo, emberMat);
+var geoBurstRing = new Xo(0.45, 0.58, 8);
+geoBurstRing.userData.shared = true;
 var Particles = class {
   group = new fi();
   time = 0;
@@ -19071,19 +19477,36 @@ var Particles = class {
     for (let i = 0; i < BURST_POOL; i++) {
       const sprite = makeGlowSprite(16767392, 1.8, 0.85);
       sprite.visible = false;
-      this.bursts.push({ sprite, age: 0, active: false });
+      const ringMat = new Ln({
+        color: 16769674,
+        transparent: true,
+        opacity: 0.8,
+        side: Un,
+        blending: Au,
+        depthWrite: false
+      });
+      const ring = new Se(geoBurstRing, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.visible = false;
+      this.bursts.push({ sprite, ring, age: 0, active: false });
       this.group.add(sprite);
+      this.group.add(ring);
     }
     parent.add(this.group);
   }
-  /** A kill flash at (x, z): warm gold, or red for the boss. Reuses the pool. */
+  /** Kill flash + Venetian octagonal cipher seal expansion. */
   burst(x, z, color = 16767392) {
     const slot = this.bursts.find((b) => !b.active);
     if (!slot) return;
     slot.sprite.material.color.setHex(color);
     slot.sprite.position.set(x, 0.7, z);
-    slot.sprite.scale.setScalar(0.4);
+    slot.sprite.scale.setScalar(0.45);
     slot.sprite.visible = true;
+    slot.ring.material.color.setHex(color);
+    slot.ring.position.set(x, 0.12, z);
+    slot.ring.scale.setScalar(0.5);
+    slot.ring.rotation.z = Math.random() * Math.PI;
+    slot.ring.visible = true;
     slot.age = 0;
     slot.active = true;
   }
@@ -19112,10 +19535,14 @@ var Particles = class {
       if (t >= 1) {
         b.active = false;
         b.sprite.visible = false;
+        b.ring.visible = false;
         continue;
       }
-      b.sprite.scale.setScalar(0.4 + t * 1.6);
+      b.sprite.scale.setScalar(0.45 + t * 1.65);
       b.sprite.material.opacity = 0.85 * (1 - t);
+      b.ring.scale.setScalar(0.5 + t * 2.1);
+      b.ring.rotation.z += dt * 3;
+      b.ring.material.opacity = 0.75 * (1 - t);
     }
   }
 };
@@ -19123,66 +19550,124 @@ var Particles = class {
 // ui/theme.ts
 var SERIF = 'Palatino, "Palatino Linotype", "Book Antiqua", Georgia, "Liberation Serif", "DejaVu Serif", serif';
 var GOLD = "#c9a227";
-var GOLD_BRIGHT = "#e3c565";
+var GOLD_BRIGHT = "#e8cc70";
 var GOLD_DIM = "rgba(201,162,39,0.55)";
-var GOLD_FAINT = "rgba(201,162,39,0.28)";
+var GOLD_FAINT = "rgba(201,162,39,0.24)";
 var CRIMSON = "#a61e2a";
-var CRIMSON_BRIGHT = "#d43d3d";
+var CRIMSON_BRIGHT = "#e04848";
 var INK = "#0d0a08";
-var PANEL = "#171009";
-var PARCHMENT = "#e8ddc9";
+var PANEL = "#160f09";
+var PANEL_GLASS = "rgba(20, 14, 8, 0.78)";
+var PARCHMENT = "#ece2cf";
 var PARCHMENT_DIM = "#b8ab8d";
-var TEXT_SHADOW = "0 1px 3px rgba(0,0,0,0.9), 0 0 14px rgba(0,0,0,0.65)";
+var TEXT_SHADOW = "0 1px 3px rgba(0,0,0,0.95), 0 0 12px rgba(0,0,0,0.75)";
 var HAIRLINE = `height:0;border-top:1px solid ${GOLD_DIM};`;
+var stylesInjected = false;
+function injectThemeStyles() {
+  if (stylesInjected || typeof document === "undefined") return;
+  stylesInjected = true;
+  const style = document.createElement("style");
+  style.id = "foglight-theme-styles";
+  style.textContent = `
+    @keyframes fgLanternPulse {
+      0%, 100% { box-shadow: inset 0 0 0 1px ${INK}, inset 0 0 0 2px ${GOLD_FAINT}, 0 0 14px rgba(201,162,39,0.22); }
+      50% { box-shadow: inset 0 0 0 1px ${INK}, inset 0 0 0 2px ${GOLD_DIM}, 0 0 26px rgba(232,204,112,0.45); }
+    }
+    @keyframes fgFloatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes fgCriticalPulse {
+      0%, 100% { opacity: 0.28; }
+      50% { opacity: 0.62; }
+    }
+    @keyframes fgCardEnter {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .fg-cta-btn {
+      animation: fgLanternPulse 3.2s ease-in-out infinite;
+      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+    .fg-cta-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(38, 26, 14, 0.92) !important;
+      border-color: ${GOLD_BRIGHT} !important;
+    }
+    .fg-cta-btn:active {
+      transform: translateY(0px) scale(0.99);
+    }
+    .fg-draft-card {
+      animation: fgCardEnter 0.22s ease-out both;
+    }
+  `;
+  document.head.appendChild(style);
+}
 function accentFor(id2) {
   switch (id2) {
     case "lantern":
       return "#d9a441";
-    // amber — the flame
+    // amber
     case "blades":
       return "#9fb4c7";
     // steel
     case "boots":
       return "#8fae8b";
-    // sage — swift through the dark
+    // sage
     case "bell":
       return "#c97b5a";
-    // copper — the bell
+    // copper
     case "plague":
       return "#9db84a";
     // toxic lime
     case "sun":
       return "#e3c565";
-    // bright gold — dawn
+    // bright gold
     case "bellows":
       return "#8a7a9e";
-    // slate violet — the forge
+    // slate violet
     case "echo":
       return "#7fb8a8";
-    // pale teal — the second ring
+    // pale teal
     case "solar":
       return "#ffe27a";
-    // white-gold — dawn, unbound
+    // white-gold (evolved)
     case "tempest":
       return "#7fd4ff";
-    // storm blue
+    // storm blue (evolved)
     case "dawn":
       return "#ffd9a0";
-    // warm dawn gold
+    // warm dawn gold (evolved)
     case "tide":
-      return "#7a5ac8";
-    // deep violet — the black tide
+      return "#8b6be0";
+    // deep violet (evolved)
     case "walk-on":
       return "#ffe27a";
-    // white-gold — the dawn, walked into
     case "rest":
       return "#8a7a9e";
-    // slate violet — quiet, the run at rest
+    case "iron-heart":
+      return "#d35a5a";
+    case "full-heal":
+      return "#7fb87f";
     default:
       return GOLD;
   }
 }
-var MASK_SVG = '<svg width="46" height="18" viewBox="0 0 72 28" aria-hidden="true"><path d="M2 14 C12 3 28 2 36 9 C44 2 60 3 70 14 C60 24 46 26 36 19 C26 26 12 24 2 14 Z" fill="#c9a227"/><ellipse cx="24" cy="13" rx="7" ry="4.5" fill="#171009"/><ellipse cx="48" cy="13" rx="7" ry="4.5" fill="#171009"/><circle cx="8" cy="14" r="1.5" fill="#e3c565"/><circle cx="64" cy="14" r="1.5" fill="#e3c565"/></svg>';
+var MASK_SVG = '<svg width="64" height="26" viewBox="0 0 88 34" aria-hidden="true"><path d="M4 17 C16 4 34 3 44 11 C54 3 72 4 84 17 C72 29 56 31 44 23 C32 31 16 29 4 17 Z" fill="#c9a227" stroke="#e8cc70" stroke-width="0.8"/><path d="M44 6 L47 11 L44 15 L41 11 Z" fill="#e8cc70"/><ellipse cx="29" cy="16" rx="8.5" ry="5.2" fill="#120c07" stroke="#e8cc70" stroke-width="0.7"/><ellipse cx="59" cy="16" rx="8.5" ry="5.2" fill="#120c07" stroke="#e8cc70" stroke-width="0.7"/><circle cx="11" cy="17" r="1.8" fill="#e8cc70"/><circle cx="77" cy="17" r="1.8" fill="#e8cc70"/></svg>';
+function ornamentRule(width = "220px") {
+  const rule = document.createElement("div");
+  rule.style.cssText = `display:flex;align-items:center;gap:10px;margin:10px auto;width:${width};`;
+  const lineCss = `flex:1;height:0;border-top:1px solid ${GOLD_DIM};`;
+  const lineL = document.createElement("div");
+  lineL.style.cssText = lineCss;
+  const diamond = document.createElement("div");
+  diamond.textContent = "\u2756";
+  diamond.style.cssText = `font-size:11px;color:${GOLD_BRIGHT};line-height:1;`;
+  const lineR = document.createElement("div");
+  lineR.style.cssText = lineCss;
+  rule.append(lineL, diamond, lineR);
+  return rule;
+}
 function iconFor(id2, accent, size = 40) {
   const open = `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">`;
   const close = "</svg>";
@@ -19198,11 +19683,14 @@ function iconFor(id2, accent, size = 40) {
     case "plague":
       return open + `<path d="M24 7 C24 7 14 20 14 27 A10 10 0 0 0 34 27 C34 20 24 7 24 7 Z" fill="${accent}" fill-opacity="0.25" stroke="${accent}" stroke-width="2"/><circle cx="20" cy="27" r="1.8" fill="${accent}"/><circle cx="28" cy="27" r="1.8" fill="${accent}"/>` + close;
     case "sun":
-    // sun disc with rays
     case "walk-on":
       return open + `<circle cx="24" cy="24" r="8" fill="none" stroke="${accent}" stroke-width="2"/><circle cx="24" cy="24" r="3" fill="${accent}"/><line x1="24" y1="8" x2="24" y2="13" stroke="${accent}" stroke-width="2"/><line x1="24" y1="35" x2="24" y2="40" stroke="${accent}" stroke-width="2"/><line x1="8" y1="24" x2="13" y2="24" stroke="${accent}" stroke-width="2"/><line x1="35" y1="24" x2="40" y2="24" stroke="${accent}" stroke-width="2"/><line x1="13" y1="13" x2="16.5" y2="16.5" stroke="${accent}" stroke-width="2"/><line x1="31.5" y1="31.5" x2="35" y2="35" stroke="${accent}" stroke-width="2"/><line x1="35" y1="13" x2="31.5" y2="16.5" stroke="${accent}" stroke-width="2"/><line x1="16.5" y1="31.5" x2="13" y2="35" stroke="${accent}" stroke-width="2"/>` + close;
     case "rest":
       return open + `<path d="M42 25.6 A18 18 0 1 1 22.4 6 A14.4 14.4 0 0 0 42 25.6 Z" fill="${accent}"/>` + close;
+    case "iron-heart":
+      return open + `<path d="M24 40 C12 32 8 24 12 17 C15 12 22 12 24 18 C26 12 33 12 36 17 C40 24 36 32 24 40 Z" fill="${accent}"/>` + close;
+    case "full-heal":
+      return open + `<path d="M24 40 C12 32 8 24 12 17 C15 12 22 12 24 18 C26 12 33 12 36 17 C40 24 36 32 24 40 Z" fill="none" stroke="${accent}" stroke-width="2"/><line x1="24" y1="19" x2="24" y2="29" stroke="${accent}" stroke-width="2.5"/><line x1="19" y1="24" x2="29" y2="24" stroke="${accent}" stroke-width="2.5"/>` + close;
     case "bellows":
       return open + `<path d="M13 13 L35 13 L31 19 L17 19 Z" fill="${accent}"/><ellipse cx="24" cy="24" rx="6" ry="4" fill="${accent}" fill-opacity="0.45"/><path d="M13 35 L35 35 L31 29 L17 29 Z" fill="${accent}"/>` + close;
     case "echo":
@@ -19221,10 +19709,15 @@ function iconFor(id2, accent, size = 40) {
 }
 
 // ui/hud.ts
-var MOON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8 A9 9 0 1 1 11.2 3 A7.2 7.2 0 0 0 21 12.8 Z" fill="#e3c565"/></svg>';
+var MOON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8 A9 9 0 1 1 11.2 3 A7.2 7.2 0 0 0 21 12.8 Z" fill="#e8cc70"/></svg>';
 var GEM_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L20 9 L12 22 L4 9 Z" fill="none" stroke="#c9a227" stroke-width="2"/><path d="M12 2 L12 22 M4 9 L20 9" stroke="#c9a227" stroke-width="1"/></svg>';
-var SHIELD_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L20 5 V11 C20 16 16.5 20.5 12 22 C7.5 20.5 4 16 4 11 V5 Z" fill="none" stroke="#e3c565" stroke-width="2"/></svg>';
-var PLAQUE = `background:rgba(23,16,9,0.72);border:1px solid ${GOLD_DIM};box-shadow:inset 0 0 0 1px ${INK},inset 0 0 0 2px ${GOLD_FAINT};`;
+var SHIELD_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L20 5 V11 C20 16 16.5 20.5 12 22 C7.5 20.5 4 16 4 11 V5 Z" fill="none" stroke="#e8cc70" stroke-width="2"/></svg>';
+var PLAQUE = `background:${PANEL_GLASS};border:1px solid ${GOLD_DIM};box-shadow:inset 0 0 0 1px ${INK},inset 0 0 0 2px ${GOLD_FAINT};`;
+var BOSS_SUBTITLES = {
+  "THE FERRYMAN": "KEEPER OF THE BLACK CANAL",
+  "THE MASKED DOGE": "SOVEREIGN OF GILDED DECREES",
+  "SHADOW OF THE DOGE": "ECHO OF THE FORGOTTEN CIPHER"
+};
 var Hud = class {
   root;
   heartsEl;
@@ -19243,9 +19736,13 @@ var Hud = class {
   xpLabel;
   bossWrap;
   bossLabelEl;
+  bossSubEl;
+  bossTrail;
   bossFill;
   flashEl;
+  lowHpEl;
   lastHearts = -1;
+  lastMaxHp = -1;
   lastTimer = "";
   lastScore = -1;
   lastXp = -1;
@@ -19254,46 +19751,51 @@ var Hud = class {
   lastSecrets = -1;
   lastShield = -1;
   lastEmber = -1;
+  lastBossPct = -1;
   constructor() {
+    injectThemeStyles();
     this.root = document.createElement("div");
     this.root.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:10;font-family:${SERIF};color:${PARCHMENT};`;
+    this.lowHpEl = document.createElement("div");
+    this.lowHpEl.style.cssText = "position:absolute;inset:0;display:none;pointer-events:none;background:radial-gradient(ellipse at center, transparent 58%, rgba(166,30,42,0.55) 100%);animation:fgCriticalPulse 1.4s ease-in-out infinite;";
+    this.root.append(this.lowHpEl);
     const topLeft = document.createElement("div");
-    topLeft.style.cssText = `position:absolute;top:14px;left:16px;padding:10px 12px 9px;${PLAQUE}`;
+    topLeft.style.cssText = `position:absolute;top:14px;left:16px;padding:10px 14px 9px;min-width:168px;${PLAQUE}`;
     this.heartsEl = document.createElement("div");
-    this.heartsEl.style.cssText = `font-size:20px;letter-spacing:3px;color:${CRIMSON_BRIGHT};text-shadow:${TEXT_SHADOW};`;
+    this.heartsEl.style.cssText = `font-size:20px;letter-spacing:3px;color:${CRIMSON_BRIGHT};text-shadow:${TEXT_SHADOW};line-height:1.1;`;
     const rule = document.createElement("div");
-    rule.style.cssText = `height:0;border-top:1px solid ${GOLD_DIM};margin:6px 0;`;
+    rule.style.cssText = `height:0;border-top:1px solid ${GOLD_DIM};margin:7px 0;`;
     const timerRow = document.createElement("div");
     timerRow.style.cssText = "display:flex;align-items:center;gap:7px;";
     const moon = document.createElement("div");
     moon.innerHTML = MOON_SVG;
     moon.style.cssText = "display:flex;";
     this.timerEl = document.createElement("div");
-    this.timerEl.style.cssText = `font-size:13px;letter-spacing:3px;color:${PARCHMENT};text-shadow:${TEXT_SHADOW};`;
+    this.timerEl.style.cssText = `font-size:13px;font-weight:700;letter-spacing:2.5px;color:${PARCHMENT};text-shadow:${TEXT_SHADOW};`;
     timerRow.append(moon, this.timerEl);
     this.endlessEl = document.createElement("div");
-    this.endlessEl.textContent = "\u25C6 ENDLESS \u25C6";
-    this.endlessEl.style.cssText = `font-size:10px;letter-spacing:3px;color:${GOLD};margin-top:5px;text-shadow:${TEXT_SHADOW};display:none;`;
+    this.endlessEl.textContent = "\u2756 ENDLESS NIGHTS \u2756";
+    this.endlessEl.style.cssText = `font-size:10px;letter-spacing:2.5px;color:${GOLD_BRIGHT};margin-top:5px;text-shadow:${TEXT_SHADOW};display:none;`;
     this.shieldRow = document.createElement("div");
-    this.shieldRow.style.cssText = "display:none;align-items:center;gap:6px;margin-top:5px;";
+    this.shieldRow.style.cssText = `display:none;align-items:center;gap:6px;margin-top:6px;padding-top:5px;border-top:1px dashed ${GOLD_FAINT};`;
     const shieldIcon = document.createElement("div");
     shieldIcon.innerHTML = SHIELD_SVG;
     shieldIcon.style.cssText = "display:flex;";
     this.shieldText = document.createElement("div");
-    this.shieldText.style.cssText = `font-size:11px;letter-spacing:2px;color:${GOLD_BRIGHT};text-shadow:${TEXT_SHADOW};`;
+    this.shieldText.style.cssText = `font-size:11px;letter-spacing:1.5px;color:${GOLD_BRIGHT};text-shadow:${TEXT_SHADOW};`;
     this.shieldRow.append(shieldIcon, this.shieldText);
     this.emberRow = document.createElement("div");
     this.emberRow.style.cssText = "display:none;align-items:center;gap:6px;margin-top:5px;";
     const emberIcon = document.createElement("div");
     emberIcon.textContent = "\u2694";
-    emberIcon.style.cssText = "display:flex;font-size:12px;";
+    emberIcon.style.cssText = "display:flex;font-size:12px;color:#ffb347;";
     this.emberText = document.createElement("div");
-    this.emberText.style.cssText = `font-size:11px;letter-spacing:2px;color:#ffb347;text-shadow:${TEXT_SHADOW};`;
+    this.emberText.style.cssText = `font-size:11px;letter-spacing:1.5px;color:#ffb347;text-shadow:${TEXT_SHADOW};`;
     this.emberRow.append(emberIcon, this.emberText);
     topLeft.append(this.heartsEl, rule, timerRow, this.endlessEl, this.shieldRow, this.emberRow);
     this.root.append(topLeft);
     const scoreWrap = document.createElement("div");
-    scoreWrap.style.cssText = `position:absolute;top:14px;right:16px;text-align:right;padding:9px 12px 8px;${PLAQUE}`;
+    scoreWrap.style.cssText = `position:absolute;top:14px;right:16px;text-align:right;padding:9px 14px 8px;min-width:132px;${PLAQUE}`;
     const scoreHead = document.createElement("div");
     scoreHead.style.cssText = "display:flex;align-items:center;justify-content:flex-end;gap:6px;";
     const gem = document.createElement("div");
@@ -19301,58 +19803,61 @@ var Hud = class {
     gem.style.cssText = "display:flex;";
     const scoreLabel = document.createElement("div");
     scoreLabel.textContent = "SCORE";
-    scoreLabel.style.cssText = `font-size:11px;letter-spacing:4px;color:${GOLD};text-shadow:${TEXT_SHADOW};`;
+    scoreLabel.style.cssText = `font-size:11px;letter-spacing:3.5px;color:${GOLD};text-shadow:${TEXT_SHADOW};`;
     scoreHead.append(gem, scoreLabel);
     this.scoreValueEl = document.createElement("div");
-    this.scoreValueEl.style.cssText = `font-size:26px;font-weight:700;line-height:1.1;color:${GOLD_BRIGHT};text-shadow:${TEXT_SHADOW};`;
+    this.scoreValueEl.style.cssText = `font-size:26px;font-weight:700;line-height:1.15;color:${GOLD_BRIGHT};text-shadow:${TEXT_SHADOW};transition:transform 0.14s ease;`;
     this.secretsEl = document.createElement("div");
     this.secretsEl.textContent = "\u25C6 SECRETS 0";
-    this.secretsEl.style.cssText = `font-size:11px;letter-spacing:2px;color:${GOLD};margin-top:3px;text-shadow:${TEXT_SHADOW};`;
+    this.secretsEl.style.cssText = `font-size:11px;letter-spacing:2px;color:${GOLD};margin-top:4px;padding-top:4px;border-top:1px solid ${GOLD_FAINT};text-shadow:${TEXT_SHADOW};`;
     scoreWrap.append(scoreHead, this.scoreValueEl, this.secretsEl);
     this.root.append(scoreWrap);
     this.bossWrap = document.createElement("div");
-    this.bossWrap.style.cssText = "position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(420px,60vw);display:none;";
+    this.bossWrap.style.cssText = "position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(440px,56vw);display:none;";
     this.bossLabelEl = document.createElement("div");
     this.bossLabelEl.textContent = "\u25C6 THE FERRYMAN \u25C6";
-    this.bossLabelEl.style.cssText = `text-align:center;font-size:13px;letter-spacing:4px;color:${GOLD_BRIGHT};margin-bottom:6px;text-shadow:${TEXT_SHADOW};`;
+    this.bossLabelEl.style.cssText = `text-align:center;font-size:14px;font-weight:700;letter-spacing:4px;color:${GOLD_BRIGHT};text-shadow:${TEXT_SHADOW};`;
+    this.bossSubEl = document.createElement("div");
+    this.bossSubEl.textContent = BOSS_SUBTITLES["THE FERRYMAN"];
+    this.bossSubEl.style.cssText = `text-align:center;font-size:10px;letter-spacing:2.5px;color:${PARCHMENT_DIM};margin-bottom:6px;text-shadow:${TEXT_SHADOW};`;
     const bossBar = document.createElement("div");
-    bossBar.style.cssText = `height:10px;background:${INK};border:1px solid ${GOLD};box-shadow:0 0 0 3px rgba(13,10,8,0.9),0 0 0 4px ${GOLD_FAINT};overflow:hidden;`;
+    bossBar.style.cssText = `position:relative;height:11px;background:${INK};border:1px solid ${GOLD};box-shadow:0 0 0 3px rgba(13,10,8,0.9),0 0 0 4px ${GOLD_FAINT};overflow:hidden;`;
+    this.bossTrail = document.createElement("div");
+    this.bossTrail.style.cssText = `position:absolute;inset:0;width:100%;background:${GOLD_BRIGHT};transition:width 0.35s ease-out;`;
     this.bossFill = document.createElement("div");
-    this.bossFill.style.cssText = `height:100%;width:100%;background:${CRIMSON};`;
-    bossBar.append(this.bossFill);
-    this.bossWrap.append(this.bossLabelEl, bossBar);
+    this.bossFill.style.cssText = `position:relative;height:100%;width:100%;background:linear-gradient(90deg, #7d1420, ${CRIMSON_BRIGHT});`;
+    bossBar.append(this.bossTrail, this.bossFill);
+    this.bossWrap.append(this.bossLabelEl, this.bossSubEl, bossBar);
     this.root.append(this.bossWrap);
     const bottom = document.createElement("div");
-    bottom.style.cssText = "position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:min(420px,70vw);";
+    bottom.style.cssText = "position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:min(450px,74vw);";
     this.arsenalEl = document.createElement("div");
-    this.arsenalEl.style.cssText = "display:flex;gap:6px;justify-content:center;margin-bottom:8px;min-height:38px;";
+    this.arsenalEl.style.cssText = "display:flex;gap:8px;justify-content:center;margin-bottom:9px;min-height:42px;";
     const xpBar = document.createElement("div");
-    xpBar.style.cssText = `position:relative;height:10px;background:rgba(13,10,8,0.85);border:1px solid ${GOLD_DIM};overflow:hidden;`;
+    xpBar.style.cssText = `position:relative;height:11px;background:rgba(13,10,8,0.88);border:1px solid ${GOLD};box-shadow:0 0 0 1px ${INK}, 0 2px 8px rgba(0,0,0,0.8);overflow:hidden;`;
+    this.xpFill = document.createElement("div");
+    this.xpFill.style.cssText = `height:100%;width:0%;background:linear-gradient(90deg, #9c7916, ${GOLD_BRIGHT});transition:width 0.16s ease-out;`;
+    xpBar.append(this.xpFill);
     for (const pct of [25, 50, 75]) {
       const tick = document.createElement("div");
-      tick.style.cssText = `position:absolute;top:0;bottom:0;left:${pct}%;width:1px;background:${GOLD_FAINT};`;
+      tick.style.cssText = `position:absolute;top:0;bottom:0;left:${pct}%;width:1px;background:rgba(13,10,8,0.65);z-index:1;`;
       xpBar.append(tick);
     }
-    this.xpFill = document.createElement("div");
-    this.xpFill.style.cssText = `height:100%;width:0%;background:${GOLD};`;
-    xpBar.append(this.xpFill);
     this.xpLabel = document.createElement("div");
-    this.xpLabel.style.cssText = `text-align:center;font-size:12px;letter-spacing:2px;margin-top:5px;color:${PARCHMENT_DIM};text-shadow:${TEXT_SHADOW};`;
+    this.xpLabel.style.cssText = `text-align:center;font-size:12px;letter-spacing:2.5px;margin-top:5px;color:${PARCHMENT};text-shadow:${TEXT_SHADOW};`;
     bottom.append(this.arsenalEl, xpBar, this.xpLabel);
     this.root.append(bottom);
     this.flashEl = document.createElement("div");
-    this.flashEl.style.cssText = "position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(166,30,42,0.5) 100%);opacity:0;transition:opacity 0.4s;";
+    this.flashEl.style.cssText = "position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(190,30,42,0.58) 100%);opacity:0;transition:opacity 0.4s;";
     this.root.append(this.flashEl);
     this.toastEl = document.createElement("div");
     this.toastEl.id = "foglight-toast";
-    this.toastEl.style.cssText = `position:absolute;bottom:104px;left:50%;transform:translateX(-50%);max-width:90vw;text-align:center;font-size:14px;font-style:italic;letter-spacing:1px;color:${PARCHMENT};text-shadow:${TEXT_SHADOW};opacity:0;transition:opacity 1s;pointer-events:none;`;
+    this.toastEl.style.cssText = `position:absolute;bottom:108px;left:50%;transform:translateX(-50%);max-width:88vw;padding:8px 18px;text-align:center;font-size:14px;font-style:italic;letter-spacing:1px;color:${GOLD_BRIGHT};${PLAQUE}opacity:0;transition:opacity 0.8s;pointer-events:none;`;
     this.root.append(this.toastEl);
     document.body.append(this.root);
   }
-  /** Shows the secret toast for ~5 s, then fades it. Re-calling resets
-   * the timer (one toast per night). The game never pauses for it. */
   showToast(text) {
-    this.toastEl.textContent = text;
+    this.toastEl.textContent = `\u2756 ${text} \u2756`;
     this.toastEl.style.opacity = "1";
     if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => {
@@ -19364,29 +19869,32 @@ var Hud = class {
     for (const slot of slots) {
       const accent = accentFor(slot.id);
       const wrap = document.createElement("div");
-      wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:3px;";
+      wrap.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:4px;";
       const medallion = document.createElement("div");
       medallion.innerHTML = iconFor(slot.id, accent, 20);
-      medallion.style.cssText = `width:30px;height:30px;border-radius:50%;border:1px solid ${accent};background:#1e150c;display:flex;align-items:center;justify-content:center;`;
+      medallion.style.cssText = `width:32px;height:32px;border-radius:50%;border:1px solid ${accent};background:#1b120a;display:flex;align-items:center;justify-content:center;` + (slot.evolved ? `box-shadow:0 0 10px ${accent}, inset 0 0 6px rgba(255,255,255,0.2);` : `box-shadow:inset 0 0 0 1px ${INK};`);
       const dots = document.createElement("div");
-      dots.style.cssText = "display:flex;gap:2px;";
-      for (let i = 0; i < 5; i++) {
-        const dot = document.createElement("div");
-        const filled = i < slot.level;
-        dot.style.cssText = `width:3px;height:3px;border-radius:50%;background:${filled ? accent : GOLD_FAINT};`;
-        dots.append(dot);
+      dots.style.cssText = "display:flex;gap:2px;align-items:center;height:6px;";
+      if (slot.evolved) {
+        const star = document.createElement("div");
+        star.textContent = "\u2605";
+        star.style.cssText = `font-size:9px;line-height:1;color:${accent};text-shadow:0 0 4px ${accent};`;
+        dots.append(star);
+      } else {
+        for (let i = 0; i < 5; i++) {
+          const dot = document.createElement("div");
+          const filled = i < slot.level;
+          dot.style.cssText = `width:3.5px;height:3.5px;border-radius:50%;background:${filled ? accent : GOLD_FAINT};`;
+          dots.append(dot);
+        }
       }
       wrap.append(medallion, dots);
       this.arsenalEl.append(wrap);
     }
   }
-  /** Invalidates every cached value so the next update() rewrites all HUD
-   * elements. Called at the start of each run: a fresh run can legitimately
-   * start with the same values the previous run ended on (e.g. XP 0% at
-   * Lv 3 → XP 0% at Lv 1), which the change-gates would otherwise skip,
-   * leaving a stale label on screen. */
   reset() {
     this.lastHearts = -1;
+    this.lastMaxHp = -1;
     this.lastTimer = "";
     this.lastScore = -1;
     this.lastXp = -1;
@@ -19395,22 +19903,26 @@ var Hud = class {
     this.lastSecrets = -1;
     this.lastShield = -1;
     this.lastEmber = -1;
+    this.lastBossPct = -1;
+    this.lowHpEl.style.display = "none";
   }
-  /** Sets the boss bar's name when a boss spawns (Ferryman / Masked Doge /
-   * Shadow of the Doge). The bar itself is only shown while the boss lives. */
   setBossName(name) {
-    this.bossLabelEl.textContent = `\u25C6 ${name} \u25C6`;
+    const upper = name.toUpperCase();
+    this.bossLabelEl.textContent = `\u25C6 ${upper} \u25C6`;
+    this.bossSubEl.textContent = BOSS_SUBTITLES[upper] ?? "NIGHT SOVEREIGN OF VENICE";
   }
   update(state2, bossHp2, bossMaxHp) {
-    if (state2.hp !== this.lastHearts) {
+    if (state2.hp !== this.lastHearts || state2.maxHp !== this.lastMaxHp) {
       this.lastHearts = state2.hp;
+      this.lastMaxHp = state2.maxHp;
       this.heartsEl.textContent = "\u2665".repeat(Math.max(state2.hp, 0)) + "\u2661".repeat(Math.max(state2.maxHp - state2.hp, 0));
+      this.lowHpEl.style.display = state2.hp === 1 ? "block" : "none";
     }
     const roman = toRoman(state2.night);
     let timerText;
     if (state2.intermission > 0) {
       const next = toRoman(state2.night);
-      timerText = `NIGHT ${next} \u2014 0:0${Math.max(1, Math.ceil(state2.intermission))}`;
+      timerText = `DAWN \u2014 0:0${Math.max(1, Math.ceil(state2.intermission))} \u2192 NIGHT ${next}`;
     } else {
       const remaining = Math.max(0, Math.ceil(state2.nightLength - state2.time));
       timerText = state2.bossSpawned ? `NIGHT ${roman} \u2014 BOSS` : `NIGHT ${roman} \u2014 0:${remaining.toString().padStart(2, "0")}`;
@@ -19418,6 +19930,7 @@ var Hud = class {
     if (timerText !== this.lastTimer) {
       this.lastTimer = timerText;
       this.timerEl.textContent = timerText;
+      this.timerEl.style.color = state2.bossSpawned ? CRIMSON_BRIGHT : PARCHMENT;
     }
     if (state2.endless !== this.lastEndless) {
       this.lastEndless = state2.endless;
@@ -19435,37 +19948,37 @@ var Hud = class {
     if (shieldSecs !== this.lastShield) {
       this.lastShield = shieldSecs;
       this.shieldRow.style.display = shieldSecs > 0 ? "flex" : "none";
-      if (shieldSecs > 0) this.shieldText.textContent = `${shieldSecs}s`;
+      if (shieldSecs > 0) this.shieldText.textContent = `AEGIS ${shieldSecs}s`;
     }
     const emberSecs = state2.emberTimer > 0 ? Math.ceil(state2.emberTimer) : 0;
     if (emberSecs !== this.lastEmber) {
       this.lastEmber = emberSecs;
       this.emberRow.style.display = emberSecs > 0 ? "flex" : "none";
-      if (emberSecs > 0) this.emberText.textContent = `${emberSecs}s`;
+      if (emberSecs > 0) this.emberText.textContent = `EMBER +50% \xB7 ${emberSecs}s`;
     }
     const slots = [
-      state2.lantern.evolved ? { id: "solar", level: 5 } : { id: "lantern", level: state2.lantern.level }
+      state2.lantern.evolved ? { id: "solar", level: 5, evolved: true } : { id: "lantern", level: state2.lantern.level }
     ];
     if (state2.blades.owned) {
       slots.push(
-        state2.blades.evolved ? { id: "tempest", level: 5 } : { id: "blades", level: state2.blades.level }
+        state2.blades.evolved ? { id: "tempest", level: 5, evolved: true } : { id: "blades", level: state2.blades.level }
       );
     }
     if (state2.bell.owned) {
       slots.push(
-        state2.bell.evolved ? { id: "dawn", level: 5 } : { id: "bell", level: state2.bell.level }
+        state2.bell.evolved ? { id: "dawn", level: 5, evolved: true } : { id: "bell", level: state2.bell.level }
       );
     }
     if (state2.plague.owned) {
       slots.push(
-        state2.plague.evolved ? { id: "tide", level: 5 } : { id: "plague", level: state2.plague.level }
+        state2.plague.evolved ? { id: "tide", level: 5, evolved: true } : { id: "plague", level: state2.plague.level }
       );
     }
     if (state2.sunLevel > 0) slots.push({ id: "sun", level: state2.sunLevel });
     if (state2.bellowsLevel > 0) slots.push({ id: "bellows", level: state2.bellowsLevel });
     if (state2.echoLevel > 0) slots.push({ id: "echo", level: state2.echoLevel });
     if (state2.bootsLevel > 0) slots.push({ id: "boots", level: state2.bootsLevel });
-    const sig = slots.map((s36) => `${s36.id}${s36.level}`).join("|");
+    const sig = slots.map((s36) => `${s36.id}${s36.level}${s36.evolved ? "E" : ""}`).join("|");
     if (sig !== this.lastArsenal) {
       this.lastArsenal = sig;
       this.buildArsenal(slots);
@@ -19478,9 +19991,15 @@ var Hud = class {
     }
     if (bossHp2 === null) {
       this.bossWrap.style.display = "none";
+      this.lastBossPct = -1;
     } else {
       this.bossWrap.style.display = "block";
-      this.bossFill.style.width = `${Math.max(0, bossHp2 / bossMaxHp * 100)}%`;
+      const pct = Math.max(0, bossHp2 / bossMaxHp * 100);
+      if (pct !== this.lastBossPct) {
+        this.lastBossPct = pct;
+        this.bossFill.style.width = `${pct}%`;
+        this.bossTrail.style.width = `${pct}%`;
+      }
     }
   }
   flashDamage() {
@@ -19527,83 +20046,72 @@ function flavorFor(id2) {
       return "Deeper into the dark.";
     case "rest":
       return "The dawn is yours to keep.";
+    case "iron-heart":
+      return "Iron will, worn close.";
+    case "full-heal":
+      return "Whole again, and breathing.";
     default:
       return "A piece of some other mask.";
   }
 }
+var EVOLVED_IDS = /* @__PURE__ */ new Set(["solar", "tempest", "dawn", "tide"]);
 var Draft = class {
   overlay;
   cardsEl;
   titleEl;
   subtitleEl;
+  keyHandler = null;
   constructor() {
+    injectThemeStyles();
     this.overlay = document.createElement("div");
-    this.overlay.style.cssText = `position:fixed;inset:0;z-index:20;display:none;justify-content:center;overflow-y:auto;background:rgba(8,6,4,0.84);font-family:${SERIF};color:${PARCHMENT};`;
+    this.overlay.style.cssText = `position:fixed;inset:0;z-index:20;display:none;justify-content:center;overflow-y:auto;background:radial-gradient(circle at 50% 45%, rgba(18,12,7,0.82) 0%, rgba(6,4,3,0.92) 100%);font-family:${SERIF};color:${PARCHMENT};`;
     const box = document.createElement("div");
-    box.style.cssText = "text-align:center;max-width:660px;padding:12px;margin:auto;";
+    box.style.cssText = "text-align:center;max-width:700px;padding:16px;margin:auto;";
     const mask = document.createElement("div");
     mask.innerHTML = MASK_SVG;
-    mask.style.cssText = "display:flex;justify-content:center;margin-bottom:2px;";
+    mask.style.cssText = "display:flex;justify-content:center;margin-bottom:4px;";
     const title2 = document.createElement("div");
     title2.textContent = "LEVEL UP";
-    title2.style.cssText = `font-size:22px;font-weight:700;letter-spacing:7px;color:${GOLD_BRIGHT};`;
+    title2.style.cssText = `font-size:24px;font-weight:700;letter-spacing:8px;color:${GOLD_BRIGHT};text-shadow:${TEXT_SHADOW};`;
     this.titleEl = title2;
-    const rule = document.createElement("div");
-    rule.style.cssText = "display:flex;align-items:center;gap:10px;margin:8px auto 6px;width:180px;";
-    const lineCss = `flex:1;height:0;border-top:1px solid ${GOLD_DIM};`;
-    const lineL = document.createElement("div");
-    lineL.style.cssText = lineCss;
-    const diamond = document.createElement("div");
-    diamond.textContent = "\u25C6";
-    diamond.style.cssText = `font-size:10px;color:${GOLD};`;
-    const lineR = document.createElement("div");
-    lineR.style.cssText = lineCss;
-    rule.append(lineL, diamond, lineR);
+    const rule = ornamentRule("210px");
     const subtitle = document.createElement("div");
-    subtitle.textContent = "\u2014 pick one \u2014";
-    subtitle.style.cssText = `font-size:14px;font-style:italic;letter-spacing:2px;color:${PARCHMENT_DIM};margin-bottom:10px;`;
+    subtitle.textContent = "\u2014 choose an invitation \u2014";
+    subtitle.style.cssText = `font-size:14px;font-style:italic;letter-spacing:2px;color:${PARCHMENT_DIM};margin-bottom:14px;`;
     this.subtitleEl = subtitle;
     this.cardsEl = document.createElement("div");
-    this.cardsEl.style.cssText = "display:flex;gap:12px;justify-content:center;flex-wrap:wrap;";
+    this.cardsEl.style.cssText = "display:flex;gap:14px;justify-content:center;flex-wrap:wrap;";
     box.append(mask, title2, rule, subtitle, this.cardsEl);
     this.overlay.append(box);
     document.body.append(this.overlay);
   }
-  /**
-   * Opens the overlay with the given cards. `heading` replaces the default
-   * LEVEL UP title — the dawn screen uses it ("DAWN — NIGHT VI SURVIVED").
-   * The heading always resets to the default when not provided, so a
-   * level-up opened after the dawn screen never inherits the dawn title.
-   */
   open(options, onChoose, heading) {
+    this.detachKeyListener();
     this.titleEl.textContent = heading?.title ?? "LEVEL UP";
-    this.subtitleEl.textContent = heading?.subtitle ?? "\u2014 pick one \u2014";
+    this.subtitleEl.textContent = heading?.subtitle ?? "\u2014 choose an invitation \u2014";
     this.cardsEl.replaceChildren();
-    for (const option of options) {
+    options.forEach((option, index) => {
       const accent = accentFor(option.id);
       const isFiller = option.id === "shard";
-      const baseBorder = isFiller ? GOLD_FAINT : GOLD_DIM;
+      const isEvolved = EVOLVED_IDS.has(option.id);
+      const baseBorder = isEvolved ? GOLD : isFiller ? GOLD_FAINT : GOLD_DIM;
       const card = document.createElement("button");
-      card.style.cssText = `pointer-events:auto;cursor:pointer;position:relative;width:196px;min-height:158px;padding:14px 14px 12px;text-align:center;background:${PANEL};border:1px solid ${baseBorder};border-top:3px solid ${accent};border-radius:0;color:${PARCHMENT};box-shadow:inset 0 0 0 1px ${INK},inset 0 0 0 2px ${GOLD_FAINT};transition:border-color 0.15s,transform 0.15s,box-shadow 0.15s;font-family:inherit;`;
+      card.type = "button";
+      card.className = "fg-draft-card";
+      card.style.cssText = `pointer-events:auto;cursor:pointer;position:relative;width:206px;min-height:178px;padding:16px 14px 14px;text-align:center;background:${PANEL};border:1px solid ${baseBorder};border-top:3px solid ${accent};border-radius:0;color:${PARCHMENT};animation-delay:${index * 55}ms;box-shadow:inset 0 0 0 1px ${INK},inset 0 0 0 2px ${GOLD_FAINT}` + (isEvolved ? `,0 0 22px rgba(232,204,112,0.22);` : ";") + "transition:border-color 0.15s,transform 0.15s,box-shadow 0.15s;font-family:inherit;display:flex;flex-direction:column;";
       card.addEventListener("mouseenter", () => {
         card.style.borderColor = GOLD_BRIGHT;
-        card.style.transform = "translateY(-3px)";
-        card.style.boxShadow = `inset 0 0 0 1px ${INK},inset 0 0 0 2px ${GOLD_DIM},0 8px 26px rgba(201,162,39,0.18)`;
+        card.style.transform = "translateY(-4px)";
+        card.style.boxShadow = `inset 0 0 0 1px ${INK},inset 0 0 0 2px ${GOLD_DIM},0 10px 28px rgba(201,162,39,0.24)`;
       });
       card.addEventListener("mouseleave", () => {
         card.style.borderColor = baseBorder;
         card.style.transform = "none";
-        card.style.boxShadow = `inset 0 0 0 1px ${INK},inset 0 0 0 2px ${GOLD_FAINT}`;
-      });
-      card.addEventListener("focus", () => {
-        card.style.borderColor = GOLD_BRIGHT;
-      });
-      card.addEventListener("blur", () => {
-        card.style.borderColor = baseBorder;
+        card.style.boxShadow = `inset 0 0 0 1px ${INK},inset 0 0 0 2px ${GOLD_FAINT}` + (isEvolved ? `,0 0 22px rgba(232,204,112,0.22)` : "");
       });
       const icon = document.createElement("div");
       icon.innerHTML = iconFor(option.id, accent);
-      icon.style.cssText = `width:62px;height:62px;border-radius:50%;border:1px solid ${accent};background:#1e150c;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;`;
+      icon.style.cssText = `width:62px;height:62px;border-radius:50%;border:1px solid ${accent};background:#1e150c;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;` + (isEvolved ? `box-shadow:0 0 14px ${accent};` : "");
       const name = document.createElement("div");
       name.textContent = option.title;
       name.style.cssText = `font-size:15px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${isFiller ? PARCHMENT_DIM : GOLD_BRIGHT};`;
@@ -19611,29 +20119,61 @@ var Draft = class {
       flavor.textContent = flavorFor(option.id);
       flavor.style.cssText = `font-size:12px;font-style:italic;margin-top:4px;color:${PARCHMENT_DIM};`;
       const divider = document.createElement("div");
-      divider.style.cssText = `width:28px;height:0;border-top:1px solid ${GOLD_DIM};margin:8px auto;`;
+      divider.style.cssText = `width:32px;height:0;border-top:1px solid ${GOLD_DIM};margin:9px auto;`;
       const desc = document.createElement("div");
       desc.textContent = option.desc;
-      desc.style.cssText = `font-size:13px;line-height:1.5;text-align:left;color:${PARCHMENT_DIM};`;
+      desc.style.cssText = `font-size:13px;line-height:1.45;text-align:left;color:${PARCHMENT};flex:1;`;
+      const footer = document.createElement("div");
+      footer.style.cssText = `display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:6px;border-top:1px solid ${GOLD_FAINT};`;
       const lvl = document.createElement("div");
       lvl.textContent = option.levelText;
-      lvl.style.cssText = `font-size:12px;letter-spacing:1.5px;margin-top:10px;color:${GOLD};text-transform:uppercase;`;
-      card.append(icon, name, flavor, divider, desc, lvl);
-      if (option.levelText === "New weapon" || option.levelText === "New buff") {
+      lvl.style.cssText = `font-size:11px;font-weight:700;letter-spacing:1.5px;color:${isEvolved ? GOLD_BRIGHT : GOLD};text-transform:uppercase;`;
+      const keyHint = document.createElement("div");
+      keyHint.textContent = `[${index + 1}]`;
+      keyHint.style.cssText = `font-size:11px;color:${PARCHMENT_DIM};opacity:0.75;`;
+      footer.append(lvl, keyHint);
+      card.append(icon, name, flavor, divider, desc, footer);
+      if (isEvolved) {
+        const seal = document.createElement("div");
+        seal.textContent = "\u2605";
+        seal.title = "Weapon Evolution";
+        seal.style.cssText = `position:absolute;top:-11px;right:-11px;width:32px;height:32px;border-radius:50%;background:${GOLD_BRIGHT};border:2px solid ${INK};color:${INK};font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(232,204,112,0.6);`;
+        card.append(seal);
+      } else if (option.levelText === "New weapon" || option.levelText === "New buff") {
         const seal = document.createElement("div");
         seal.textContent = "NEW";
-        seal.style.cssText = `position:absolute;top:-10px;right:-10px;width:34px;height:34px;border-radius:50%;background:${CRIMSON};border:1px solid #7d1420;color:#f3e6d8;font-size:9px;font-weight:700;letter-spacing:1px;display:flex;align-items:center;justify-content:center;transform:rotate(-8deg);box-shadow:0 2px 8px rgba(0,0,0,0.6);`;
+        seal.style.cssText = `position:absolute;top:-10px;right:-10px;width:34px;height:34px;border-radius:50%;background:${CRIMSON};border:1px solid #7d1420;color:#f3e6d8;font-size:9px;font-weight:700;letter-spacing:1px;display:flex;align-items:center;justify-content:center;transform:rotate(-8deg);box-shadow:0 2px 8px rgba(0,0,0,0.65);`;
         card.append(seal);
       }
-      card.addEventListener("click", () => onChoose(option));
+      card.addEventListener("click", () => {
+        this.detachKeyListener();
+        onChoose(option);
+      });
       this.cardsEl.append(card);
-    }
+    });
+    this.keyHandler = (e) => {
+      const idx = Number.parseInt(e.key, 10) - 1;
+      if (idx >= 0 && idx < options.length) {
+        e.preventDefault();
+        this.detachKeyListener();
+        onChoose(options[idx]);
+      }
+    };
+    window.addEventListener("keydown", this.keyHandler);
     this.overlay.style.display = "flex";
   }
+  detachKeyListener() {
+    if (this.keyHandler) {
+      window.removeEventListener("keydown", this.keyHandler);
+      this.keyHandler = null;
+    }
+  }
   close() {
+    this.detachKeyListener();
     this.overlay.style.display = "none";
   }
   destroy() {
+    this.detachKeyListener();
     this.overlay.remove();
   }
 };
@@ -19644,57 +20184,73 @@ var Title = class {
   shown = false;
   dismissed = false;
   constructor() {
+    injectThemeStyles();
     this.overlay = document.createElement("div");
     this.overlay.id = "foglight-title";
-    this.overlay.style.cssText = `position:fixed;inset:0;z-index:15;display:none;align-items:center;justify-content:center;background:rgba(8,6,4,0.72);font-family:${SERIF};color:${PARCHMENT};text-align:center;`;
+    this.overlay.style.cssText = `position:fixed;inset:0;z-index:15;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%, rgba(14,10,6,0.48) 0%, rgba(8,6,4,0.88) 85%);font-family:${SERIF};color:${PARCHMENT};text-align:center;transition:opacity 0.45s ease;user-select:none;`;
+    const outerFrame = document.createElement("div");
+    outerFrame.style.cssText = `position:absolute;inset:16px;pointer-events:none;border:1px solid ${GOLD_FAINT};`;
     const box = document.createElement("div");
-    box.style.cssText = "max-width:560px;padding:20px;margin:auto;";
-    const mask = document.createElement("div");
-    mask.innerHTML = MASK_SVG;
-    mask.style.cssText = "display:flex;justify-content:center;margin-bottom:10px;";
+    box.style.cssText = "position:relative;max-width:600px;width:92vw;padding:28px 24px;margin:auto;";
+    const maskWrap = document.createElement("div");
+    maskWrap.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:8px 18px;margin-bottom:10px;animation:fgFloatSlow 4s ease-in-out infinite;";
+    maskWrap.innerHTML = MASK_SVG;
+    const kicker = document.createElement("div");
+    kicker.textContent = "VENETIAN MASQUERADE SURVIVAL";
+    kicker.style.cssText = `font-size:11px;letter-spacing:5px;color:${GOLD};margin-bottom:6px;text-shadow:${TEXT_SHADOW};`;
     const name = document.createElement("div");
     name.textContent = "FOGLIGHT";
-    name.style.cssText = `font-size:44px;font-weight:700;letter-spacing:12px;color:${GOLD_BRIGHT};text-shadow:0 2px 10px rgba(0,0,0,0.9);margin-left:12px;`;
-    const rule = document.createElement("div");
-    rule.style.cssText = "display:flex;align-items:center;gap:10px;margin:12px auto 10px;width:200px;";
-    const lineCss = `flex:1;height:0;border-top:1px solid ${GOLD_DIM};`;
-    const lineL = document.createElement("div");
-    lineL.style.cssText = lineCss;
-    const diamond = document.createElement("div");
-    diamond.textContent = "\u25C6";
-    diamond.style.cssText = `font-size:10px;color:${GOLD};`;
-    const lineR = document.createElement("div");
-    lineR.style.cssText = lineCss;
-    rule.append(lineL, diamond, lineR);
+    name.style.cssText = `font-size:clamp(38px, 7vw, 54px);font-weight:700;letter-spacing:14px;color:${GOLD_BRIGHT};text-shadow:0 3px 16px rgba(0,0,0,0.95), 0 0 28px rgba(201,162,39,0.28);margin-left:14px;line-height:1.1;`;
+    const rule = ornamentRule("240px");
     const subtitle = document.createElement("div");
-    subtitle.textContent = "Venice keeps its secrets behind masks and fog.";
-    subtitle.style.cssText = `font-size:15px;font-style:italic;letter-spacing:1px;color:${PARCHMENT};`;
-    const controls = document.createElement("div");
-    controls.textContent = "WASD / arrows to move \xB7 touch joystick on phone";
-    controls.style.cssText = `font-size:13px;letter-spacing:1px;color:${PARCHMENT_DIM};margin-top:16px;`;
-    const goal = document.createElement("div");
-    goal.textContent = "Collect mask shards \xB7 find the hidden secret";
-    goal.style.cssText = `font-size:13px;letter-spacing:1px;color:${PARCHMENT_DIM};margin-top:6px;`;
-    const begin = document.createElement("div");
-    begin.textContent = "CLICK OR TAP TO BEGIN";
-    begin.style.cssText = `display:inline-block;margin-top:22px;padding:11px 28px;font-size:14px;font-weight:700;letter-spacing:3px;color:${GOLD_BRIGHT};border:1px solid ${GOLD};box-shadow:inset 0 0 0 1px ${INK},inset 0 0 0 2px ${GOLD_FAINT};background:rgba(23,16,9,0.6);`;
-    box.append(mask, name, rule, subtitle, controls, goal, begin);
-    this.overlay.append(box);
+    subtitle.textContent = "\u201CVenice keeps its secrets behind masks and fog.\u201D";
+    subtitle.style.cssText = `font-size:15px;font-style:italic;letter-spacing:1px;color:${PARCHMENT};text-shadow:${TEXT_SHADOW};margin-top:4px;`;
+    const pillars = document.createElement("div");
+    pillars.style.cssText = `display:grid;grid-template-columns:repeat(3, 1fr);gap:8px;margin:22px auto 0;padding:12px 10px;background:${PANEL_GLASS};border:1px solid ${GOLD_DIM};box-shadow:inset 0 0 0 1px ${INK},inset 0 0 0 2px ${GOLD_FAINT};`;
+    const items = [
+      { glyph: "\u{1F9ED}", label: "NAVIGATE", detail: "WASD / Arrows / Touch" },
+      { glyph: "\u{1F56F}", label: "ENDURE", detail: "6 Nights to Dawn" },
+      { glyph: "\u2756", label: "UNMASK", detail: "Seek Hidden Secrets" }
+    ];
+    for (const item of items) {
+      const col = document.createElement("div");
+      col.style.cssText = "padding:4px 6px;";
+      const top = document.createElement("div");
+      top.textContent = `${item.glyph} ${item.label}`;
+      top.style.cssText = `font-size:11px;font-weight:700;letter-spacing:2px;color:${GOLD_BRIGHT};margin-bottom:3px;`;
+      const desc = document.createElement("div");
+      desc.textContent = item.detail;
+      desc.style.cssText = `font-size:12px;color:${PARCHMENT_DIM};letter-spacing:0.5px;`;
+      col.append(top, desc);
+      pillars.append(col);
+    }
+    const begin = document.createElement("button");
+    begin.type = "button";
+    begin.className = "fg-cta-btn";
+    begin.textContent = "ENTER THE FOG";
+    begin.style.cssText = `cursor:pointer;display:inline-block;margin-top:24px;padding:13px 36px;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:4px;color:${GOLD_BRIGHT};border:1px solid ${GOLD};background:rgba(23,16,9,0.85);`;
+    const hint = document.createElement("div");
+    hint.textContent = "Press any key, click, or tap to begin";
+    hint.style.cssText = `font-size:11px;letter-spacing:2px;text-transform:uppercase;color:${PARCHMENT_DIM};margin-top:10px;opacity:0.8;text-shadow:${TEXT_SHADOW};`;
+    box.append(maskWrap, kicker, name, rule, subtitle, pillars, begin, hint);
+    this.overlay.append(outerFrame, box);
     document.body.append(this.overlay);
   }
-  /** Shows the title; `onDismiss` fires once, on the first click / tap /
-   * key anywhere. The dismissing keydown still reaches the game's Input
-   * (a separate listener), so a first WASD press both begins and moves. */
+  /** Menampilkan title screen dan memicu `onDismiss` pada gestur pertama */
   show(onDismiss) {
     if (this.shown) return;
     this.shown = true;
+    this.overlay.style.opacity = "1";
     this.overlay.style.display = "flex";
     const dismiss = () => {
       if (this.dismissed) return;
       this.dismissed = true;
       window.removeEventListener("pointerdown", dismiss);
       window.removeEventListener("keydown", dismiss);
-      this.overlay.style.display = "none";
+      this.overlay.style.opacity = "0";
+      window.setTimeout(() => {
+        this.overlay.style.display = "none";
+      }, 420);
       onDismiss();
     };
     window.addEventListener("pointerdown", dismiss);
@@ -19705,6 +20261,363 @@ var Title = class {
   }
   destroy() {
     this.overlay.remove();
+  }
+};
+
+// ui/summary.ts
+var RunSummary = class {
+  overlay;
+  card;
+  sealEl;
+  headingEl;
+  subheadingEl;
+  statsGrid;
+  arsenalRow;
+  actionBtn;
+  onRestartCb = null;
+  keyHandler = null;
+  constructor() {
+    injectThemeStyles();
+    this.overlay = document.createElement("div");
+    this.overlay.id = "foglight-summary";
+    this.overlay.style.cssText = `position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;overflow-y:auto;background:radial-gradient(circle at 50% 45%, rgba(16,10,7,0.84) 0%, rgba(5,3,2,0.95) 100%);font-family:${SERIF};color:${PARCHMENT};padding:16px;`;
+    this.card = document.createElement("div");
+    this.card.className = "fg-draft-card";
+    this.card.style.cssText = `position:relative;max-width:480px;width:94vw;padding:28px 24px 24px;text-align:center;background:${PANEL};border:1px solid ${GOLD};box-shadow:inset 0 0 0 1px ${INK}, inset 0 0 0 3px ${GOLD_FAINT}, 0 18px 50px rgba(0,0,0,0.9);`;
+    this.sealEl = document.createElement("div");
+    this.sealEl.style.cssText = `width:46px;height:46px;border-radius:50%;margin:-50px auto 12px;display:flex;align-items:center;justify-content:center;border:2px solid ${INK};box-shadow:0 4px 14px rgba(0,0,0,0.8);`;
+    this.sealEl.innerHTML = MASK_SVG.replace('width="64"', 'width="32"').replace('height="26"', 'height="14"');
+    this.headingEl = document.createElement("div");
+    this.headingEl.style.cssText = `font-size:24px;font-weight:700;letter-spacing:6px;text-shadow:${TEXT_SHADOW};`;
+    this.subheadingEl = document.createElement("div");
+    this.subheadingEl.style.cssText = `font-size:13px;font-style:italic;letter-spacing:1.2px;color:${PARCHMENT_DIM};margin-top:4px;`;
+    const ruleTop = ornamentRule("200px");
+    this.statsGrid = document.createElement("div");
+    this.statsGrid.style.cssText = `display:grid;grid-template-columns:repeat(2, 1fr);gap:10px;margin:16px 0;`;
+    const arsenalLabel = document.createElement("div");
+    arsenalLabel.textContent = "ARSENAL CARRIED";
+    arsenalLabel.style.cssText = `font-size:10px;letter-spacing:3px;color:${GOLD};margin-top:14px;margin-bottom:8px;`;
+    this.arsenalRow = document.createElement("div");
+    this.arsenalRow.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:36px;margin-bottom:18px;";
+    this.actionBtn = document.createElement("button");
+    this.actionBtn.type = "button";
+    this.actionBtn.className = "fg-cta-btn";
+    this.actionBtn.textContent = "STEP INTO THE FOG AGAIN";
+    this.actionBtn.style.cssText = `cursor:pointer;width:100%;padding:13px 20px;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:3.5px;color:${GOLD_BRIGHT};border:1px solid ${GOLD};background:rgba(28,19,11,0.9);`;
+    const keyHint = document.createElement("div");
+    keyHint.textContent = "Press ENTER or SPACE to begin a new night";
+    keyHint.style.cssText = `font-size:11px;letter-spacing:1.5px;color:${PARCHMENT_DIM};margin-top:9px;opacity:0.75;`;
+    this.actionBtn.addEventListener("click", () => this.triggerRestart());
+    this.card.append(
+      this.sealEl,
+      this.headingEl,
+      this.subheadingEl,
+      ruleTop,
+      this.statsGrid,
+      arsenalLabel,
+      this.arsenalRow,
+      this.actionBtn,
+      keyHint
+    );
+    this.overlay.append(this.card);
+    document.body.append(this.overlay);
+  }
+  open(state2, onRestart, stats = {}) {
+    this.detachKeyListener();
+    this.onRestartCb = onRestart;
+    const isVictory = Boolean(stats.victory);
+    const romanNight = toRoman(state2.night);
+    if (isVictory) {
+      this.sealEl.style.background = GOLD_BRIGHT;
+      this.headingEl.textContent = "DAWN REACHED";
+      this.headingEl.style.color = GOLD_BRIGHT;
+      this.subheadingEl.textContent = stats.cause ?? `Venice greets the morning light after Night ${romanNight}.`;
+    } else {
+      this.sealEl.style.background = CRIMSON;
+      this.headingEl.textContent = "CLAIMED BY THE FOG";
+      this.headingEl.style.color = CRIMSON_BRIGHT;
+      this.subheadingEl.textContent = stats.cause ?? `The lantern dimmed on Night ${romanNight}.`;
+    }
+    this.statsGrid.replaceChildren();
+    const entries = [
+      { label: "FINAL SCORE", value: state2.score.toLocaleString(), accent: GOLD_BRIGHT },
+      { label: "NIGHT SURVIVED", value: `NIGHT ${romanNight}${state2.endless ? " (ENDLESS)" : ""}`, accent: PARCHMENT },
+      { label: "LANTERN LEVEL", value: `LV ${state2.level}`, accent: PARCHMENT },
+      { label: "SECRETS UNMASKED", value: `${state2.secretsFound}`, accent: GOLD }
+    ];
+    if (typeof stats.kills === "number") {
+      entries.push({ label: "MASKS SHATTERED", value: `${stats.kills}`, accent: PARCHMENT });
+    }
+    for (const item of entries) {
+      const cell = document.createElement("div");
+      cell.style.cssText = `padding:10px 8px;background:rgba(13,10,8,0.65);border:1px solid ${GOLD_FAINT};`;
+      const lbl = document.createElement("div");
+      lbl.textContent = item.label;
+      lbl.style.cssText = `font-size:10px;letter-spacing:2px;color:${PARCHMENT_DIM};margin-bottom:3px;`;
+      const val = document.createElement("div");
+      val.textContent = item.value;
+      val.style.cssText = `font-size:16px;font-weight:700;letter-spacing:1.5px;color:${item.accent};`;
+      cell.append(lbl, val);
+      this.statsGrid.append(cell);
+    }
+    this.arsenalRow.replaceChildren();
+    const items = this.collectArsenal(state2);
+    for (const item of items) {
+      const accent = accentFor(item.id);
+      const badge = document.createElement("div");
+      badge.title = `${item.label} (${item.evolved ? "Evolved" : `Lv ${item.level}`})`;
+      badge.style.cssText = `position:relative;width:36px;height:36px;border-radius:50%;border:1px solid ${accent};background:#1c130a;display:flex;align-items:center;justify-content:center;` + (item.evolved ? `box-shadow:0 0 10px ${accent};` : "");
+      badge.innerHTML = iconFor(item.id, accent, 20);
+      const tag = document.createElement("div");
+      tag.textContent = item.evolved ? "\u2605" : `${item.level}`;
+      tag.style.cssText = `position:absolute;bottom:-4px;right:-4px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:${INK};border:1px solid ${accent};color:${accent};font-size:9px;font-weight:700;line-height:12px;text-align:center;`;
+      badge.append(tag);
+      this.arsenalRow.append(badge);
+    }
+    this.keyHandler = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        this.triggerRestart();
+      }
+    };
+    window.addEventListener("keydown", this.keyHandler);
+    this.overlay.style.display = "flex";
+  }
+  collectArsenal(state2) {
+    const list = [
+      state2.lantern.evolved ? { id: "solar", label: "Solar Lantern", level: 5, evolved: true } : { id: "lantern", label: "Lantern Aura", level: state2.lantern.level }
+    ];
+    if (state2.blades.owned) {
+      list.push(
+        state2.blades.evolved ? { id: "tempest", label: "Tempest Blades", level: 5, evolved: true } : { id: "blades", label: "Orbiting Blades", level: state2.blades.level }
+      );
+    }
+    if (state2.bell.owned) {
+      list.push(
+        state2.bell.evolved ? { id: "dawn", label: "Dawn Chorus", level: 5, evolved: true } : { id: "bell", label: "Bronze Bell", level: state2.bell.level }
+      );
+    }
+    if (state2.plague.owned) {
+      list.push(
+        state2.plague.evolved ? { id: "tide", label: "Black Tide", level: 5, evolved: true } : { id: "plague", label: "Plague Trail", level: state2.plague.level }
+      );
+    }
+    if (state2.sunLevel > 0) list.push({ id: "sun", label: "Pocket Sun", level: state2.sunLevel });
+    if (state2.bellowsLevel > 0) list.push({ id: "bellows", label: "Forge Bellows", level: state2.bellowsLevel });
+    if (state2.echoLevel > 0) list.push({ id: "echo", label: "Echo Ring", level: state2.echoLevel });
+    if (state2.bootsLevel > 0) list.push({ id: "boots", label: "Swift Boots", level: state2.bootsLevel });
+    return list;
+  }
+  triggerRestart() {
+    this.close();
+    this.onRestartCb?.();
+  }
+  detachKeyListener() {
+    if (this.keyHandler) {
+      window.removeEventListener("keydown", this.keyHandler);
+      this.keyHandler = null;
+    }
+  }
+  close() {
+    this.detachKeyListener();
+    this.overlay.style.display = "none";
+  }
+  destroy() {
+    this.detachKeyListener();
+    this.overlay.remove();
+  }
+};
+
+// ui/floating.ts
+var POOL_SIZE = 28;
+var _proj = new C();
+var FloatingText = class {
+  layer;
+  pool = [];
+  constructor() {
+    this.layer = document.createElement("div");
+    this.layer.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden;font-family:${SERIF};`;
+    for (let i = 0; i < POOL_SIZE; i++) {
+      const el = document.createElement("div");
+      el.style.cssText = `position:absolute;left:0;top:0;transform:translate(-9999px,-9999px);font-weight:700;white-space:nowrap;text-shadow:${TEXT_SHADOW};will-change:transform,opacity;`;
+      this.layer.append(el);
+      this.pool.push({
+        el,
+        active: false,
+        worldPos: new C(),
+        age: 0,
+        duration: 0.75,
+        riseSpeed: 1.4,
+        offsetX: 0
+      });
+    }
+    document.body.append(this.layer);
+  }
+  /** Memunculkan angka damage, heal, atau label rahasia di posisi 3D */
+  spawn(pos, text, kind = "damage") {
+    let item = this.pool.find((p) => !p.active);
+    if (!item) {
+      item = this.pool.reduce((oldest, cur) => cur.age > oldest.age ? cur : oldest);
+    }
+    item.active = true;
+    item.worldPos.copy(pos);
+    item.worldPos.y += 1.1;
+    item.age = 0;
+    item.offsetX = (Math.random() - 0.5) * 18;
+    const { el } = item;
+    el.textContent = text;
+    switch (kind) {
+      case "crit":
+        item.duration = 0.85;
+        item.riseSpeed = 1.7;
+        el.style.fontSize = "17px";
+        el.style.letterSpacing = "1px";
+        el.style.color = GOLD_BRIGHT;
+        break;
+      case "heal":
+        item.duration = 1;
+        item.riseSpeed = 1.3;
+        el.style.fontSize = "15px";
+        el.style.letterSpacing = "1.5px";
+        el.style.color = "#8ce08c";
+        break;
+      case "secret":
+        item.duration = 1.35;
+        item.riseSpeed = 1.1;
+        el.style.fontSize = "14px";
+        el.style.letterSpacing = "2.5px";
+        el.style.color = GOLD_BRIGHT;
+        break;
+      default:
+        item.duration = 0.65;
+        item.riseSpeed = 1.4;
+        el.style.fontSize = "13px";
+        el.style.letterSpacing = "0.5px";
+        el.style.color = PARCHMENT;
+        break;
+    }
+    el.style.opacity = "1";
+  }
+  /** Dipanggil setiap frame di dalam render loop `game-main.ts` */
+  update(dt, camera2) {
+    const halfW = window.innerWidth * 0.5;
+    const halfH = window.innerHeight * 0.5;
+    for (const item of this.pool) {
+      if (!item.active) continue;
+      item.age += dt;
+      if (item.age >= item.duration) {
+        item.active = false;
+        item.el.style.transform = "translate(-9999px,-9999px)";
+        continue;
+      }
+      item.worldPos.y += item.riseSpeed * dt;
+      _proj.copy(item.worldPos).project(camera2);
+      if (_proj.z > 1) {
+        item.el.style.opacity = "0";
+        continue;
+      }
+      const x = _proj.x * halfW + halfW + item.offsetX;
+      const y = -_proj.y * halfH + halfH;
+      const progress = item.age / item.duration;
+      const alpha = progress < 0.65 ? 1 : 1 - (progress - 0.65) / 0.35;
+      const scale = progress < 0.15 ? 0.85 + progress / 0.15 * 0.25 : 1;
+      item.el.style.opacity = `${Math.max(0, alpha)}`;
+      item.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(2)})`;
+    }
+  }
+  clear() {
+    for (const item of this.pool) {
+      item.active = false;
+      item.el.style.transform = "translate(-9999px,-9999px)";
+    }
+  }
+  destroy() {
+    this.layer.remove();
+  }
+};
+
+// ui/boss-intro.ts
+var BOSS_PROFILES = {
+  ferryman: {
+    key: "ferryman",
+    name: "THE FERRYMAN",
+    title: "KEEPER OF THE BLACK CANAL",
+    caption: "\u201CNo coin crosses the fog unweighed\u2026 step aboard, little flame.\u201D",
+    accent: "#4fd1c5",
+    // teal-spectral
+    portraitSvg: '<svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 54 C14 30 20 12 32 10 C44 12 50 30 50 54 Z" fill="#101c1e" stroke="#4fd1c5" stroke-width="1.5"/><path d="M22 26 C22 19 42 19 42 26 L40 40 C36 45 28 45 24 40 Z" fill="#e8ddc9"/><ellipse cx="27" cy="29" rx="3" ry="2" fill="#0d0a08"/><ellipse cx="37" cy="29" rx="3" ry="2" fill="#0d0a08"/><circle cx="27" cy="29" r="1.1" fill="#4fd1c5"/><circle cx="37" cy="29" r="1.1" fill="#4fd1c5"/><line x1="12" y1="52" x2="52" y2="12" stroke="#c9a227" stroke-width="2"/></svg>'
+  },
+  doge: {
+    key: "doge",
+    name: "THE MASKED DOGE",
+    title: "SOVEREIGN OF GILDED DECREES",
+    caption: "\u201CBy seal of gold and crimson decree, your light is forfeit!\u201D",
+    accent: GOLD_BRIGHT,
+    portraitSvg: '<svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 28 L22 14 C28 10 36 10 42 14 L46 28 Z" fill="#a61e2a" stroke="#e8cc70" stroke-width="1.5"/><path d="M16 28 H48 V32 H16 Z" fill="#c9a227"/><path d="M18 32 H46 L43 48 C38 54 26 54 21 48 Z" fill="#e8cc70" stroke="#0d0a08" stroke-width="1"/><path d="M23 37 L29 39 L23 41 Z" fill="#0d0a08"/><path d="M41 37 L35 39 L41 41 Z" fill="#0d0a08"/><path d="M27 46 Q32 43 37 46" fill="none" stroke="#a61e2a" stroke-width="1.8"/></svg>'
+  },
+  shadow: {
+    key: "shadow",
+    name: "SHADOW OF THE DOGE",
+    title: "ECHO OF THE FORGOTTEN CIPHER",
+    caption: "\u201CEven crowns dissolve into ink\u2026 kneel before the cipher.\u201D",
+    accent: "#a78bfa",
+    // arcane violet
+    portraitSvg: '<svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true"><path d="M16 30 L21 13 L32 18 L43 13 L48 30 Z" fill="#1b112c" stroke="#a78bfa" stroke-width="1.5"/><path d="M19 30 H45 L41 49 L32 54 L23 49 Z" fill="#120b1f" stroke="#a78bfa" stroke-width="1.3"/><polygon points="22,38 29,36 27,41" fill="#e8cc70"/><polygon points="42,38 35,36 37,41" fill="#e8cc70"/><path d="M32 22 L30 33 L34 40 L31 50" fill="none" stroke="#a78bfa" stroke-width="1.2"/></svg>'
+  }
+};
+var BossIntro = class {
+  wrap;
+  portraitBox;
+  nameEl;
+  titleEl;
+  captionEl;
+  hideTimer = null;
+  constructor() {
+    injectThemeStyles();
+    this.wrap = document.createElement("div");
+    this.wrap.id = "foglight-boss-intro";
+    this.wrap.style.cssText = `position:fixed;top:76px;left:50%;transform:translateX(-50%) translateY(-8px);z-index:12;pointer-events:none;opacity:0;width:min(480px,88vw);display:flex;align-items:center;gap:14px;padding:10px 14px;background:${PANEL_GLASS};border:1px solid ${GOLD};box-shadow:inset 0 0 0 1px ${INK}, inset 0 0 0 2px ${GOLD_FAINT}, 0 10px 30px rgba(0,0,0,0.85);font-family:${SERIF};transition:opacity 0.35s ease, transform 0.35s ease;`;
+    this.portraitBox = document.createElement("div");
+    this.portraitBox.style.cssText = `flex-shrink:0;width:62px;height:62px;border-radius:50%;background:${INK};border:1.5px solid ${GOLD};display:flex;align-items:center;justify-content:center;`;
+    const textCol = document.createElement("div");
+    textCol.style.cssText = "text-align:left;min-width:0;flex:1;";
+    const headerRow = document.createElement("div");
+    headerRow.style.cssText = "display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;";
+    this.nameEl = document.createElement("div");
+    this.nameEl.style.cssText = `font-size:14px;font-weight:700;letter-spacing:2.5px;color:${GOLD_BRIGHT};text-shadow:${TEXT_SHADOW};`;
+    this.titleEl = document.createElement("div");
+    this.titleEl.style.cssText = `font-size:10px;letter-spacing:1.8px;color:${CRIMSON_BRIGHT};text-transform:uppercase;`;
+    headerRow.append(this.nameEl, this.titleEl);
+    const rule = document.createElement("div");
+    rule.style.cssText = `height:0;border-top:1px solid ${GOLD_DIM};margin:5px 0;`;
+    this.captionEl = document.createElement("div");
+    this.captionEl.style.cssText = `font-size:13px;font-style:italic;line-height:1.35;color:${PARCHMENT};text-shadow:${TEXT_SHADOW};`;
+    textCol.append(headerRow, rule, this.captionEl);
+    this.wrap.append(this.portraitBox, textCol);
+    document.body.append(this.wrap);
+  }
+  /** Memunculkan potret & closed caption berdasarkan kind/nama bos */
+  show(bossKindOrName, durationMs = 4400) {
+    const lower = bossKindOrName.toLowerCase();
+    const profile = lower.includes("shadow") ? BOSS_PROFILES.shadow : lower.includes("doge") ? BOSS_PROFILES.doge : BOSS_PROFILES.ferryman;
+    this.portraitBox.innerHTML = profile.portraitSvg;
+    this.portraitBox.style.borderColor = profile.accent;
+    this.portraitBox.style.boxShadow = `0 0 14px ${profile.accent}44`;
+    this.nameEl.textContent = profile.name;
+    this.titleEl.textContent = profile.title;
+    this.captionEl.textContent = profile.caption;
+    this.wrap.style.opacity = "1";
+    this.wrap.style.transform = "translateX(-50%) translateY(0)";
+    if (this.hideTimer !== null) window.clearTimeout(this.hideTimer);
+    this.hideTimer = window.setTimeout(() => this.hide(), durationMs);
+  }
+  hide() {
+    this.wrap.style.opacity = "0";
+    this.wrap.style.transform = "translateX(-50%) translateY(-8px)";
+  }
+  destroy() {
+    if (this.hideTimer !== null) window.clearTimeout(this.hideTimer);
+    this.wrap.remove();
   }
 };
 
@@ -19774,41 +20687,42 @@ globalThis.__foglight = {
       hp: e.hp
     }));
   },
-  /** Live boss (name/kind/hp/position) for the driver, null when none. */
   get boss() {
     return boss ? { name: boss.name, kind: boss.kind, x: boss.group.position.x, z: boss.group.position.z, hp: boss.hp, maxHp: boss.maxHp } : null;
   },
-  /** Live rare drops on the stage, by kind, for the driver. */
+  get bossThrow() {
+    if (!boss) return null;
+    const t = boss.throwAtk;
+    return {
+      phase: t.phase,
+      target: t.phase === "idle" ? null : { x: +t.target.x.toFixed(2), z: +t.target.z.toFixed(2) },
+      landed: t.landed,
+      hit: t.hitPlayer
+    };
+  },
   get rareDrops() {
-    return rareDropPool ? rareDropPool.positions : { embers: [], masks: [] };
+    return rareDropPool ? rareDropPool.positions : { embers: [], masks: [], hearts: [] };
   },
-  /**
-   * Debug-only (verification harness): spawns one rare drop of the given
-   * kind at the given spot. The shipped game never calls this — drops
-   * come from handleKill's rolls. Lets a driver test each kind's effect
-   * in isolation without waiting on the 50/50 roll.
-   */
   spawnRare(kind, x, z) {
-    return rareDropPool ? rareDropPool.spawn(x, z, kind) : null;
+    if (!rareDropPool) return null;
+    if (kind === "heart") {
+      rareDropPool.spawnHeart(x, z);
+      return "heart";
+    }
+    return rareDropPool.spawn(x, z, kind);
   },
-  /** Live mask shards: count + total XP value + positions, for the driver. */
   get gems() {
     return gemPool ? { count: gemPool.count, totalValue: gemPool.totalValue, positions: gemPool.positions } : { count: 0, totalValue: 0, positions: [] };
   },
-  /** Live chests (positions + kind), for the driver. */
   get chests() {
     return chests.map((c) => ({ x: c.group.position.x, z: c.group.position.z, kind: c.kind }));
   },
-  /** Total boss sweeps landed this run (driver counts Doge double-sweeps). */
-  get bossSweeps() {
-    return bossSweeps;
+  get bossThrows() {
+    return bossThrows;
   },
-  /** True once endRun fired (run over, exactly once by construction). */
   get ended() {
     return ended;
   },
-  /** Lantern Aura ring (DESIGN-AURA.md): live opacity + radius, so a
-   * driver can prove the ring is drawn and flashes on each pulse. */
   get aura() {
     return player ? { opacity: player.auraOpacity, radius: player.auraRadius } : null;
   }
@@ -19831,6 +20745,9 @@ var input = new Input();
 var hud = new Hud();
 var draft = new Draft();
 var title = new Title();
+var summary = new RunSummary();
+var floating = new FloatingText();
+var bossIntro = new BossIntro();
 var titleShown = false;
 var titleUp = false;
 var state = createState();
@@ -19845,7 +20762,7 @@ var boss = null;
 var chests = [];
 var secret = null;
 var pendingLevelUps = 0;
-var bossSweeps = 0;
+var bossThrows = 0;
 var nightCompletePending = false;
 var dawnPending = false;
 var trauma = 0;
@@ -19855,6 +20772,9 @@ function startRun(levelIndex = level) {
   level = levelIndex;
   disposeTree(run);
   draft.close();
+  summary.close();
+  floating.clear();
+  bossIntro.hide();
   titleUp = !titleShown;
   state = createState();
   enemies = [];
@@ -19864,7 +20784,7 @@ function startRun(levelIndex = level) {
   pendingLevelUps = 0;
   nightCompletePending = false;
   dawnPending = false;
-  bossSweeps = 0;
+  bossThrows = 0;
   trauma = 0;
   hitStop = 0;
   camFocus.set(0, 0, 0);
@@ -19919,6 +20839,7 @@ function collectSecret() {
   if (!secret || !player) return;
   const x = secret.group.position.x;
   const z = secret.group.position.z;
+  const secretWorldPos = secret.group.position.clone();
   run.remove(secret.group);
   secret = null;
   state.score += 50;
@@ -19927,6 +20848,7 @@ function collectSecret() {
   player.setSecretShield(true);
   audio.playSfx("chest");
   particles?.burst(x, z, 16769658);
+  floating.spawn(secretWorldPos, "\u2756 SECRET UNMASKED \u2756", "secret");
   trauma = Math.max(trauma, 0.3);
   const tiers = ["small", "small", "small", "medium", "medium"];
   for (const tier of tiers) {
@@ -19938,6 +20860,7 @@ function collectSecret() {
   }
 }
 function completeNight() {
+  bossIntro.hide();
   state.score += 100;
   for (const enemy of enemies) {
     run.remove(enemy.group);
@@ -19957,12 +20880,22 @@ function completeNight() {
   state.bossKilled = false;
   boss = null;
 }
-function endRun(score) {
+function endRun(score, victory = false, cause) {
   if (ended) return;
   ended = true;
   running = false;
+  bossIntro.hide();
   state.phase = "over";
   audio.stopMusic();
+  summary.open(
+    state,
+    () => startRun(level),
+    {
+      victory,
+      kills: state.kills,
+      cause
+    }
+  );
   remix.gameOver(score);
 }
 function spawnBoss() {
@@ -19991,9 +20924,10 @@ function spawnBoss() {
   } else if (plan?.kind === "shadow") {
     boss = new ShadowDoge(run, best[0], best[1], plan.hp, plan.speed);
   } else {
-    boss = new Ferryman(run, best[0], best[1], plan?.hp ?? 30, plan?.speed ?? 1.15);
+    boss = new Ferryman(run, best[0], best[1], plan?.hp ?? BOSS_MAX_HP, plan?.speed ?? 1.15);
   }
   hud.setBossName(boss.name);
+  bossIntro.show(boss.kind);
   audio.playSfx("boss-spawn");
 }
 function openDraft() {
@@ -20089,7 +21023,7 @@ function showDawn() {
       } else {
         const [hp2, maxHp] = bossHud();
         hud.update(state, hp2, maxHp);
-        endRun(state.score);
+        endRun(state.score, true, "You endured all six nights and greeted the Venetian dawn.");
       }
     },
     { title: "DAWN \u2014 NIGHT VI SURVIVED", subtitle: "The fog does not lift. Walk on, or rest." }
@@ -20105,6 +21039,9 @@ function applyChestReward() {
   state.score += 25;
   const px2 = player?.pos.x ?? 0;
   const pz = player?.pos.z ?? 0;
+  if (player) {
+    floating.spawn(player.group.position, "+25 SCORE", "crit");
+  }
   const drops = ["small", "small", "small", "medium", "medium", "large"];
   for (const tier of drops) {
     gemPool?.spawn(
@@ -20260,6 +21197,37 @@ function buildDraftOptions() {
       }
     });
   }
+  if (state.ironHeartLevel < 2) {
+    pool.push({
+      id: "iron-heart",
+      title: "Iron Heart",
+      desc: "+1 Max Health, +1 HP now",
+      levelText: `Taken ${state.ironHeartLevel}/2`,
+      apply: () => {
+        state.ironHeartLevel += 1;
+        state.maxHp += 1;
+        if (player) {
+          player.maxHp += 1;
+          player.hp = Math.min(player.maxHp, player.hp + 1);
+          floating.spawn(player.group.position, "+1 MAX \u2665", "heal");
+        }
+      }
+    });
+  } else if (state.hp < state.maxHp) {
+    pool.push({
+      id: "full-heal",
+      title: "Full Heal",
+      desc: "Restore HP to full. Does not raise Max Health.",
+      levelText: "Max Health reached",
+      apply: () => {
+        if (player) {
+          const healed = player.maxHp - player.hp;
+          player.hp = player.maxHp;
+          if (healed > 0) floating.spawn(player.group.position, `+${healed} \u2665`, "heal");
+        }
+      }
+    });
+  }
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     const tmp = pool[i];
@@ -20293,9 +21261,11 @@ function handleKill(target, x, z) {
       state.kills += 1;
       audio.playSfx("kill-hiss", { minIntervalMs: 80 });
       particles?.burst(x, z, 16766826);
+      floating.spawn(target.group.position, "+50", "crit");
       hitStop = 0.08;
       trauma = Math.max(trauma, 0.4);
       if (Math.random() < 0.08) rareDropPool?.spawn(x, z);
+      if (Math.random() < 0.1) rareDropPool?.spawnHeart(x, z);
       const ex2 = bg.clamp(x, BOUNDS.minX + 2, BOUNDS.maxX - 2);
       const ez = bg.clamp(z, BOUNDS.minZ + 2, BOUNDS.maxZ - 2);
       chests.push(new Chest(run, ex2, ez, "elite"));
@@ -20306,6 +21276,7 @@ function handleKill(target, x, z) {
     state.kills += 1;
     audio.playSfx("kill-hiss", { minIntervalMs: 80 });
     if (Math.random() < 0.015) rareDropPool?.spawn(x, z);
+    if (Math.random() < 0.02) rareDropPool?.spawnHeart(x, z);
     particles?.burst(x, z);
     hitStop = 0.05;
     trauma = Math.max(trauma, 0.22);
@@ -20317,12 +21288,14 @@ function handleKill(target, x, z) {
     state.bossKilled = true;
     audio.playSfx("kill-hiss", { minIntervalMs: 80 });
     particles?.burst(x, z, 16734778);
+    if (boss) floating.spawn(boss.group.position, "+100", "crit");
     hitStop = 0.12;
     trauma = Math.max(trauma, 0.7);
     const bx2 = bg.clamp(x, BOUNDS.minX + 2, BOUNDS.maxX - 2);
     const bz = bg.clamp(z, BOUNDS.minZ + 2, BOUNDS.maxZ - 2);
     chests.push(new Chest(run, bx2, bz, "boss"));
     rareDropPool?.spawn(bx2, bz);
+    rareDropPool?.spawnHeart(bx2, bz);
     const drops = [
       "small",
       "small",
@@ -20417,11 +21390,11 @@ function update(dt) {
         trauma = Math.max(trauma, 0.55);
       }
     }
-    if (boss.sweepLanded) {
+    if (boss.throwAtk.landed) {
       audio.playSfx("sweep", { minIntervalMs: 200 });
-      bossSweeps += 1;
+      bossThrows += 1;
     }
-    if (boss.sweepLanded && boss.playerInSweep(playerPos)) {
+    if (boss.throwAtk.landed && boss.throwAtk.hitPlayer) {
       if (state.secretInvuln <= 0 && player.takeHit(boss.group.position)) {
         hud.flashDamage();
         audio.playSfx("hit");
@@ -20429,7 +21402,25 @@ function update(dt) {
       }
     }
   }
+  const prevHp = /* @__PURE__ */ new Map();
+  for (const e of enemies) {
+    if (!e.dead) prevHp.set(e, e.hp);
+  }
+  if (boss && !boss.dead) prevHp.set(boss, boss.hp);
   const killed = weapons.update(dt, state.runTime, state, playerPos, enemies, boss);
+  const hasEvolved = state.lantern.evolved || state.blades.evolved || state.bell.evolved || state.plague.evolved;
+  for (const [target, beforeHp] of prevHp) {
+    const afterHp = target.dead ? 0 : target.hp;
+    const dealt = beforeHp - afterHp;
+    if (dealt > 0) {
+      const isCrit = state.emberTimer > 0 || hasEvolved || dealt >= 3;
+      floating.spawn(
+        target.group.position,
+        `${Math.round(dealt)}`,
+        isCrit ? "crit" : "damage"
+      );
+    }
+  }
   for (const target of killed) {
     handleKill(target, target.group.position.x, target.group.position.z);
   }
@@ -20446,20 +21437,30 @@ function update(dt) {
       pendingLevelUps += 1;
     }
   }
-  const drops = rareDropPool ? rareDropPool.update(dt, playerPos) : { attack: 0, vacuum: 0 };
+  const drops = rareDropPool ? rareDropPool.update(dt, playerPos, player.hp, player.maxHp) : { attack: 0, vacuum: 0, heal: 0 };
   if (drops.attack > 0) {
     state.emberTimer = 15;
     audio.playSfx("chest");
     particles?.burst(playerPos.x, playerPos.z, 16747050);
+    floating.spawn(player.group.position, "EMBER +50%", "crit");
     trauma = Math.max(trauma, 0.3);
-    hud.showToast("Bara Fajar! +50% damage for 15s.");
+    hud.showToast("Dawn Ember! +50% damage for 15s.");
   }
   if (drops.vacuum > 0) {
     const vacuumed = gemPool.vacuum();
     audio.playSfx("chest");
     particles?.burst(playerPos.x, playerPos.z, 2806980);
+    floating.spawn(player.group.position, `VACUUM (${vacuumed})`, "secret");
     trauma = Math.max(trauma, 0.3);
     hud.showToast(`Vacuum Mask! ${vacuumed} shards fly to you.`);
+  }
+  if (drops.heal > 0) {
+    player.hp = Math.min(player.maxHp, player.hp + drops.heal);
+    audio.playSfx("chest");
+    particles?.burst(playerPos.x, playerPos.z, 4644990);
+    floating.spawn(player.group.position, `+${drops.heal} \u2665`, "heal");
+    trauma = Math.max(trauma, 0.3);
+    hud.showToast("Lagoon Heart! +1 HP.");
   }
   for (let i = chests.length - 1; i >= 0; i--) {
     const c = chests[i];
@@ -20494,7 +21495,7 @@ function update(dt) {
     state.hp = player.hp;
     const [hp2, maxHp] = bossHud();
     hud.update(state, hp2, maxHp);
-    endRun(state.score);
+    endRun(state.score, false);
     return;
   }
   audio.updateWhisper(dt, enemies.length > 0);
@@ -20518,12 +21519,14 @@ var timer = new Sl();
 timer.connect(document);
 renderer.setAnimationLoop(() => {
   timer.update();
-  let dt = Math.min(timer.getDelta(), 0.1);
+  const rawDt = Math.min(timer.getDelta(), 0.1);
+  let dt = rawDt;
   if (hitStop > 0) {
     hitStop -= dt;
     dt = 0;
   }
   if (running) update(dt);
+  floating.update(rawDt, camera);
   setCanalTime(timer.getElapsed());
   renderer.render(scene, camera);
 });
