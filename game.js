@@ -21606,6 +21606,7 @@ function handleKill(target, x, z) {
     const bx2 = bg.clamp(x, BOUNDS.minX + 2, BOUNDS.maxX - 2);
     const bz = bg.clamp(z, BOUNDS.minZ + 2, BOUNDS.maxZ - 2);
     chests.push(new Chest(run, bx2, bz, "boss"));
+    if (boss) hud.showToast(`${boss.name} has fallen \u2014 claim the Royal Dossier to end the night.`);
     rareDropPool?.spawn(bx2, bz);
     rareDropPool?.spawnHeart(bx2, bz);
     const drops = [
