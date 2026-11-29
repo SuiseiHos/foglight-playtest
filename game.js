@@ -20802,7 +20802,18 @@ window.addEventListener("resize", resize);
 resize();
 var running = false;
 var ended = false;
-var restartedAfterGameOver = false;
+function recordScore(score) {
+  try {
+    const p = remix.sdk?.leaderboards?.writeRecord({ leaderboard: "foglight-score", score });
+    if (p && typeof p.then === "function") {
+      p.then((r) => console.log("[foglight] leaderboard write", JSON.stringify(r))).catch((e) => {
+        console.warn("[foglight] leaderboard write gagal", e);
+      });
+    }
+  } catch (e) {
+    console.warn("[foglight] leaderboard write gagal", e);
+  }
+}
 var level = 1;
 var input = new Input();
 var hud = new Hud();
@@ -20953,8 +20964,7 @@ function endRun(score, victory = false, cause) {
   summary.open(
     state,
     () => {
-      remix.gameOver(score);
-      restartedAfterGameOver = true;
+      recordScore(score);
       startRun(level);
     },
     {
@@ -21610,10 +21620,6 @@ renderer.setAnimationLoop(() => {
 });
 var info2 = await host;
 remix.onPlayAgain((data) => {
-  if (restartedAfterGameOver) {
-    restartedAfterGameOver = false;
-    return;
-  }
   startRun(data?.levelIndex ?? level);
 });
 startRun(info2.levelBased?.progress.currentLevelIndex ?? 1);

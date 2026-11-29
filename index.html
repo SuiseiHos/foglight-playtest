@@ -121,6 +121,25 @@
         hapticFeedback: function () {}
       }
     },
+    // Leaderboard stub (29 Nov): the game records the run score here now
+    // (recordScore in game-main.ts) instead of gameOver, so the host
+    // RUN COMPLETE overlay never appears. Keeps the best score per
+    // leaderboard key in window.__ptLeaderboard for inspection.
+    leaderboards: {
+      createSubmissionId: function () { return 'pt-' + Date.now() + '-' + Math.floor(Math.random() * 1e6); },
+      writeRecord: function (input) {
+        window.__ptLeaderboard = window.__ptLeaderboard || {};
+        var key = input && input.leaderboard ? input.leaderboard : 'unknown';
+        var score = input && typeof input.score === 'number' ? input.score : 0;
+        var prev = window.__ptLeaderboard[key] || 0;
+        window.__ptLeaderboard[key] = Math.max(prev, score);
+        console.log('[pt] leaderboard write', key, score, 'best now', window.__ptLeaderboard[key]);
+        return Promise.resolve({ ok: true, score: score, subscore: 0, numScore: score });
+      },
+      listRecords: function () { return Promise.resolve(null); },
+      listRecordsAroundOwner: function () { return Promise.resolve(null); },
+      listFriendRecords: function () { return Promise.resolve(null); }
+    },
     multiplayer: {}
   };
 
@@ -241,6 +260,6 @@
   }
 })();
 </script>
-<script type="module" src="./game.js?v=d56e762"></script>
+<script type="module" src="./game.js?v=d40de84"></script>
 </body>
 </html>
