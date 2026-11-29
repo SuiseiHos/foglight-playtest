@@ -16886,6 +16886,7 @@ var SFX_FILES = {
 };
 var SFX_GAIN = 0.6;
 var SFX_LOWPASS_HZ = 4200;
+var SFX_VOLUME = { bell: 0.35 };
 function createNoiseBuffer(ctx, seconds = 4, type = "brown") {
   const length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
@@ -17134,6 +17135,8 @@ var AudioEngine = class {
   /** Synthesized BGM + ambient (Alvin's classes, wired to remix.audio()). */
   bgm = null;
   ambient = null;
+  /** Trim gain for the ambient bus (rebalance 29 Nov 14:10 WIB: x30). */
+  ambientTrim = null;
   /** Gentle lowpass on the SFX bus (Alvin 29 Nov 13:44 WIB: menusuk). */
   sfxFilter = null;
   constructor() {
@@ -17163,8 +17166,11 @@ var AudioEngine = class {
       masterGain.gain.value = 0.72;
       masterGain.connect(compressor);
       compressor.connect(this.sound.music);
-      this.bgm = new VenetianGothicBgm(ctx, masterGain, 0.042);
-      this.ambient = new VenetianCanalAmbient(ctx, masterGain);
+      this.bgm = new VenetianGothicBgm(ctx, masterGain, 1.35);
+      this.ambientTrim = ctx.createGain();
+      this.ambientTrim.gain.value = 30;
+      this.ambientTrim.connect(masterGain);
+      this.ambient = new VenetianCanalAmbient(ctx, this.ambientTrim);
       this.bgm.setIntensity(this.intensity);
       this.ambient.setIntensity(this.intensity);
       this.sound.context.addEventListener("statechange", () => {
@@ -17207,7 +17213,7 @@ var AudioEngine = class {
       src.buffer = buf;
       src.playbackRate.value = opts.rate ?? 1;
       const gain = sound2.context.createGain();
-      gain.gain.value = (opts.volume ?? 1) * SFX_GAIN;
+      gain.gain.value = (opts.volume ?? 1) * (SFX_VOLUME[key] ?? 1) * SFX_GAIN;
       const out = this.sfxFilter ?? sound2.sfx;
       src.connect(gain);
       if (opts.pan !== void 0) {
