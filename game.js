@@ -16252,7 +16252,7 @@ function emberMult(state2) {
 var MAX_PUDDLES = 10;
 var RING_LIFE = 0.6;
 var PUDDLE_TICK = 0.8;
-var Weapons = class {
+var Weapons = class _Weapons {
   parent;
   onPulse = null;
   bladeGroups = [];
@@ -16329,16 +16329,29 @@ var Weapons = class {
     dagger.add(pommel);
     return dagger;
   }
-  /** Finds the nearest living enemy or boss within maxRange for auto-aimed ranged projectiles. */
+  /**
+   * Ranged projectiles only auto-aim at enemies the player can SEE.
+   * Fog hides every regular enemy beyond LIGHT_RADIUS + 1.5 = 7.0
+   * (game-main.ts LIGHT_RADIUS = 5.5; objects/enemy.ts applyFog).
+   * Keep this in sync if LIGHT_RADIUS changes. The boss is always
+   * visible by design, so it keeps the weapon's full maxRange.
+   */
+  static VISIBLE_RANGE = 7;
+  /**
+   * Finds the nearest living target for auto-aimed ranged projectiles.
+   * Regular enemies only within VISIBLE_RANGE (they are invisible in
+   * the fog beyond it); the boss within maxRange (always visible).
+   */
   findNearestTarget(origin, enemies2, boss2, maxRange = 16) {
     let best = null;
-    let bestDistSq = maxRange * maxRange;
+    let bestDistSq = Infinity;
+    const visibleSq = _Weapons.VISIBLE_RANGE * _Weapons.VISIBLE_RANGE;
     for (const enemy of enemies2) {
       if (enemy.dead) continue;
       const dx2 = enemy.group.position.x - origin.x;
       const dz = enemy.group.position.z - origin.z;
       const d2 = dx2 * dx2 + dz * dz;
-      if (d2 < bestDistSq) {
+      if (d2 < visibleSq && d2 < bestDistSq) {
         bestDistSq = d2;
         best = enemy;
       }
@@ -16347,7 +16360,7 @@ var Weapons = class {
       const dx2 = boss2.group.position.x - origin.x;
       const dz = boss2.group.position.z - origin.z;
       const d2 = dx2 * dx2 + dz * dz;
-      if (d2 < bestDistSq) {
+      if (d2 < maxRange * maxRange && d2 < bestDistSq) {
         best = boss2;
       }
     }
