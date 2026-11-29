@@ -20802,6 +20802,7 @@ window.addEventListener("resize", resize);
 resize();
 var running = false;
 var ended = false;
+var restartedAfterGameOver = false;
 var level = 1;
 var input = new Input();
 var hud = new Hud();
@@ -20951,7 +20952,11 @@ function endRun(score, victory = false, cause) {
   audio.stopMusic();
   summary.open(
     state,
-    () => remix.gameOver(score),
+    () => {
+      remix.gameOver(score);
+      restartedAfterGameOver = true;
+      startRun(level);
+    },
     {
       victory,
       kills: state.kills,
@@ -21604,7 +21609,13 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 var info2 = await host;
-remix.onPlayAgain((data) => startRun(data?.levelIndex ?? level));
+remix.onPlayAgain((data) => {
+  if (restartedAfterGameOver) {
+    restartedAfterGameOver = false;
+    return;
+  }
+  startRun(data?.levelIndex ?? level);
+});
 startRun(info2.levelBased?.progress.currentLevelIndex ?? 1);
 remix.keepPlace({
   save: () => ({ level }),
