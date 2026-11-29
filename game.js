@@ -20002,15 +20002,18 @@ function openDraft() {
   running = false;
   audio.playSfx("bell");
   draft.open(buildDraftOptions(), (option) => {
-    option.apply();
-    pendingLevelUps -= 1;
-    draft.close();
-    if (pendingLevelUps > 0) {
-      openDraft();
-      return;
+    try {
+      option.apply();
+    } finally {
+      pendingLevelUps -= 1;
+      draft.close();
+      if (pendingLevelUps > 0) {
+        openDraft();
+        return;
+      }
+      state.phase = "playing";
+      running = true;
     }
-    state.phase = "playing";
-    running = true;
   });
 }
 function eligibleEvolution() {
@@ -20177,7 +20180,7 @@ function buildDraftOptions() {
         } else {
           bell.level += 1;
         }
-        const t = BELL_LEVELS[bell.level - 1];
+        const t = BELL_LEVELS[Math.min(bell.level, 5) - 1];
         bell.damage = t.damage;
         bell.cooldown = t.cooldown;
         bell.radius = t.radius;
@@ -20199,7 +20202,7 @@ function buildDraftOptions() {
         } else {
           plague.level += 1;
         }
-        const t = PLAGUE_LEVELS[plague.level - 1];
+        const t = PLAGUE_LEVELS[Math.min(plague.level, 5) - 1];
         plague.damage = t.damage;
         plague.interval = t.interval;
         plague.radius = t.radius;
