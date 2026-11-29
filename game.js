@@ -15998,14 +15998,14 @@ function latheGeometry(profile, segments = 24) {
 
 // systems/weapons.ts
 var stilettoBladeShape = new Ki();
-stilettoBladeShape.moveTo(0, 0.52);
-stilettoBladeShape.lineTo(0.065, 0.08);
-stilettoBladeShape.lineTo(0.035, -0.02);
-stilettoBladeShape.lineTo(-0.035, -0.02);
-stilettoBladeShape.lineTo(-0.065, 0.08);
+stilettoBladeShape.moveTo(0, 0.54);
+stilettoBladeShape.lineTo(0.072, 0.08);
+stilettoBladeShape.lineTo(0.036, -0.02);
+stilettoBladeShape.lineTo(-0.036, -0.02);
+stilettoBladeShape.lineTo(-0.072, 0.08);
 stilettoBladeShape.closePath();
 var geoStilettoBlade = new Go(stilettoBladeShape, {
-  depth: 0.02,
+  depth: 0.022,
   bevelEnabled: true,
   bevelThickness: 8e-3,
   bevelSize: 8e-3,
@@ -16013,13 +16013,13 @@ var geoStilettoBlade = new Go(stilettoBladeShape, {
 });
 geoStilettoBlade.center();
 geoStilettoBlade.rotateX(Math.PI / 2);
-var geoCrossguard = new Ji(0.32, 0.035, 0.05);
-var geoHilt = new wr(0.024, 0.028, 0.18, 8);
+var geoCrossguard = new Ji(0.34, 0.036, 0.055);
+var geoHilt = new wr(0.024, 0.028, 0.18, 10);
 geoHilt.rotateX(Math.PI / 2);
-var geoPommel = new Or(0.045, 0);
+var geoPommel = new Or(0.046, 0);
 var geoTempestOrbitRing = new Xo(0.96, 1, 64);
 geoTempestOrbitRing.rotateX(-Math.PI / 2);
-var geoPulse = new Xo(0.9, 1, 48);
+var geoPulse = new Xo(0.89, 1, 56);
 geoPulse.rotateX(-Math.PI / 2);
 var flareShape = new Ki();
 var RAYS = 12;
@@ -16074,53 +16074,57 @@ geoPuddleBase.rotateX(-Math.PI / 2);
 var geoPuddleInnerRing = new Xo(0.55, 0.72, 24);
 geoPuddleInnerRing.rotateX(-Math.PI / 2);
 var geoBubble = new Br(0.06, 8, 6);
+var geoEmberDiamond = new Or(0.18, 0);
+var geoEmberTail = new Cr(0.11, 0.52, 8);
+geoEmberTail.rotateX(-Math.PI / 2);
+var geoProjectileRing = new Zo(0.22, 0.022, 6, 18);
 var matBladeSteel = new Vr({
-  color: 14212582,
+  color: 14476012,
   roughness: 0.22,
-  metalness: 0.92
+  metalness: 0.9
 });
 var matTempestSteel = new Vr({
-  color: 9167103,
+  color: 9692671,
   roughness: 0.18,
-  metalness: 0.88,
-  emissive: 1923970,
-  emissiveIntensity: 0.9
+  metalness: 0.86,
+  emissive: 1926028,
+  emissiveIntensity: 0.85
 });
 var matHiltVelvet = new Vr({
-  color: 2822680,
-  roughness: 0.7,
+  color: 2756888,
+  roughness: 0.72,
   metalness: 0.1
 });
 var matGemCrimson = new Vr({
   color: 12066104,
   emissive: 5376020,
-  emissiveIntensity: 0.6,
-  roughness: 0.2
+  emissiveIntensity: 0.55,
+  roughness: 0.22
 });
 var matGemTempest = new Vr({
   color: 3725055,
   emissive: 818088,
-  emissiveIntensity: 1.1,
-  roughness: 0.15
+  emissiveIntensity: 1.05,
+  roughness: 0.16
 });
 var matTempestWake = new Ln({
   color: 6211832,
   transparent: true,
-  opacity: 0.28,
+  opacity: 0.26,
   side: Un,
   depthWrite: false
 });
 var matPulse = new Ln({
-  color: 16757575,
+  color: 16758861,
   transparent: true,
-  opacity: 0.45,
+  opacity: 0.44,
   side: Un,
   depthWrite: false
 });
 var matFlarePulse = new Ln({
   color: 16771496,
   transparent: true,
-  opacity: 0.75,
+  opacity: 0.72,
   side: Un,
   depthWrite: false
 });
@@ -16134,7 +16138,7 @@ var matBellRing = new Ln({
 var matDawnRing = new Ln({
   color: 16769704,
   transparent: true,
-  opacity: 0.85,
+  opacity: 0.84,
   side: Un,
   depthWrite: false
 });
@@ -16162,6 +16166,32 @@ var matBubble = new Ln({
   transparent: true,
   opacity: 0.65
 });
+var matEmberProjectile = new Vr({
+  color: 16763504,
+  emissive: 16749604,
+  emissiveIntensity: 1.55,
+  roughness: 0.24
+});
+var matSolarProjectile = new Vr({
+  color: 16774084,
+  emissive: 16765527,
+  emissiveIntensity: 1.95,
+  roughness: 0.18
+});
+var matProjectileTrail = new Ln({
+  color: 16758861,
+  transparent: true,
+  opacity: 0.48,
+  blending: Au,
+  depthWrite: false
+});
+var matTempestTrail = new Ln({
+  color: 6211832,
+  transparent: true,
+  opacity: 0.55,
+  blending: Au,
+  depthWrite: false
+});
 for (const g of [
   geoStilettoBlade,
   geoCrossguard,
@@ -16178,7 +16208,10 @@ for (const g of [
   geoBellRingInner,
   geoPuddleBase,
   geoPuddleInnerRing,
-  geoBubble
+  geoBubble,
+  geoEmberDiamond,
+  geoEmberTail,
+  geoProjectileRing
 ]) {
   g.userData.shared = true;
 }
@@ -16196,7 +16229,11 @@ for (const m of [
   matBellYoke,
   matPuddle,
   matPuddleVein,
-  matBubble
+  matBubble,
+  matEmberProjectile,
+  matSolarProjectile,
+  matProjectileTrail,
+  matTempestTrail
 ]) {
   m.userData.shared = true;
 }
@@ -16222,6 +16259,8 @@ var Weapons = class {
   bladeStyle = "normal";
   tempestWakeMesh = null;
   pulses = [];
+  projectiles = [];
+  throwTimer = 0;
   bellGroup = null;
   bellClapper = null;
   bellSwing = 0;
@@ -16290,6 +16329,119 @@ var Weapons = class {
     dagger.add(pommel);
     return dagger;
   }
+  /** Finds the nearest living enemy or boss within maxRange for auto-aimed ranged projectiles. */
+  findNearestTarget(origin, enemies2, boss2, maxRange = 16) {
+    let best = null;
+    let bestDistSq = maxRange * maxRange;
+    for (const enemy of enemies2) {
+      if (enemy.dead) continue;
+      const dx2 = enemy.group.position.x - origin.x;
+      const dz = enemy.group.position.z - origin.z;
+      const d2 = dx2 * dx2 + dz * dz;
+      if (d2 < bestDistSq) {
+        bestDistSq = d2;
+        best = enemy;
+      }
+    }
+    if (boss2 && !boss2.dead) {
+      const dx2 = boss2.group.position.x - origin.x;
+      const dz = boss2.group.position.z - origin.z;
+      const d2 = dx2 * dx2 + dz * dz;
+      if (d2 < bestDistSq) {
+        best = boss2;
+      }
+    }
+    return best;
+  }
+  /** Spawns a stylized ranged projectile (Lantern Ember Bolt, Solar Lance, Thrown Stiletto, or Harmonic Bell Orb). */
+  spawnProjectile(origin, angle, speed, damage, kind, pierce = 1) {
+    const group = new fi();
+    group.position.set(
+      origin.x + Math.sin(angle) * 0.65,
+      0.88,
+      origin.z + Math.cos(angle) * 0.65
+    );
+    group.rotation.y = angle;
+    if (kind === "stiletto" || kind === "tempest") {
+      const dagger = this.createStilettoMesh(kind === "tempest");
+      dagger.scale.setScalar(kind === "tempest" ? 1.25 : 1.05);
+      group.add(dagger);
+      const wake = new Se(
+        geoEmberTail,
+        kind === "tempest" ? matTempestTrail : matProjectileTrail
+      );
+      wake.position.z = -0.35;
+      group.add(wake);
+    } else {
+      const matCore2 = kind === "solar" ? matSolarProjectile : kind === "bell" ? matGold : matEmberProjectile;
+      const core = new Se(geoEmberDiamond, matCore2);
+      core.scale.setScalar(kind === "solar" ? 1.32 : 1);
+      group.add(core);
+      const tail = new Se(geoEmberTail, matProjectileTrail);
+      tail.position.z = -0.28;
+      tail.scale.setScalar(kind === "solar" ? 1.28 : 1);
+      group.add(tail);
+      const ring = new Se(geoProjectileRing, matGold);
+      ring.rotation.x = Math.PI / 2;
+      ring.scale.setScalar(kind === "solar" ? 1.25 : 0.9);
+      group.add(ring);
+    }
+    this.parent.add(group);
+    this.projectiles.push({
+      group,
+      vel: new C(Math.sin(angle) * speed, 0, Math.cos(angle) * speed),
+      age: 0,
+      maxAge: 1.5,
+      damage,
+      radius: kind === "solar" ? 0.68 : 0.52,
+      pierce,
+      spin: kind === "stiletto" || kind === "tempest" ? 18 : 6,
+      hit: /* @__PURE__ */ new Set()
+    });
+  }
+  updateProjectiles(dt, enemies2, boss2, killed) {
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const proj = this.projectiles[i];
+      proj.age += dt;
+      proj.group.position.addScaledVector(proj.vel, dt);
+      proj.group.children[0].rotation.z += dt * proj.spin;
+      let remove = proj.age >= proj.maxAge;
+      if (!remove) {
+        const px2 = proj.group.position.x;
+        const pz = proj.group.position.z;
+        for (const enemy of enemies2) {
+          if (enemy.dead || proj.hit.has(enemy)) continue;
+          const dx2 = enemy.group.position.x - px2;
+          const dz = enemy.group.position.z - pz;
+          const hitR = proj.radius + 0.45;
+          if (dx2 * dx2 + dz * dz <= hitR * hitR) {
+            proj.hit.add(enemy);
+            if (enemy.takeDamage(proj.damage)) killed.push(enemy);
+            proj.pierce -= 1;
+            if (proj.pierce <= 0) {
+              remove = true;
+              break;
+            }
+          }
+        }
+        if (!remove && boss2 && !boss2.dead && !proj.hit.has(boss2)) {
+          const dx2 = boss2.group.position.x - px2;
+          const dz = boss2.group.position.z - pz;
+          const hitR = proj.radius + 0.95;
+          if (dx2 * dx2 + dz * dz <= hitR * hitR) {
+            proj.hit.add(boss2);
+            if (boss2.takeDamage(proj.damage)) killed.push(boss2);
+            proj.pierce -= 1;
+            if (proj.pierce <= 0) remove = true;
+          }
+        }
+      }
+      if (remove) {
+        this.parent.remove(proj.group);
+        this.projectiles.splice(i, 1);
+      }
+    }
+  }
   /** Rebuilds the Venetian stiletto meshes when count or evolution style changes. */
   syncBlades(state2) {
     const style = state2.blades.evolved ? "tempest" : "normal";
@@ -16357,7 +16509,7 @@ var Weapons = class {
       mesh,
       age: 0,
       radius,
-      baseOpacity: flare ? 0.75 : 0.45,
+      baseOpacity: flare ? 0.72 : 0.44,
       isFlare: flare
     });
   }
@@ -16387,7 +16539,7 @@ var Weapons = class {
     group.scale.setScalar(0.2);
     const outerMat = (dawn ? matDawnRing : matBellRing).clone();
     const innerMat = (dawn ? matDawnRing : matBellRing).clone();
-    const baseOpacity = dawn ? 0.85 : 0.62;
+    const baseOpacity = dawn ? 0.84 : 0.62;
     const outerMesh = new Se(geoBellRingOuter, outerMat);
     const innerMesh = new Se(geoBellRingInner, innerMat);
     innerMesh.position.y = 5e-3;
@@ -16522,6 +16674,7 @@ var Weapons = class {
     const ember = emberMult(state2);
     this.updatePulses(dt);
     this.updateRings(dt, enemies2, boss2, killed);
+    this.updateProjectiles(dt, enemies2, boss2, killed);
     const lantern = state2.lantern;
     lantern.timer += dt;
     const lanternCd = lantern.cooldown * cdr * (lantern.evolved ? 0.7 : 1);
@@ -16544,6 +16697,26 @@ var Weapons = class {
         const dz = boss2.group.position.z - playerPos.z;
         if (dx2 * dx2 + dz * dz < radius * radius) {
           if (boss2.takeDamage(damage)) killed.push(boss2);
+        }
+      }
+      const target = this.findNearestTarget(playerPos, enemies2, boss2, 16);
+      if (target) {
+        const baseAngle = Math.atan2(
+          target.group.position.x - playerPos.x,
+          target.group.position.z - playerPos.z
+        );
+        const boltCount = (lantern.evolved ? 3 : 1) + state2.echoLevel;
+        const spread = 0.22;
+        for (let b = 0; b < boltCount; b++) {
+          const offset = (b - (boltCount - 1) / 2) * spread;
+          this.spawnProjectile(
+            playerPos,
+            baseAngle + offset,
+            lantern.evolved ? 16.5 : 13.5,
+            damage * 0.85,
+            lantern.evolved ? "solar" : "ember",
+            lantern.evolved ? 3 : 1
+          );
         }
       }
     }
@@ -16583,6 +16756,30 @@ var Weapons = class {
           }
         }
       }
+      this.throwTimer += dt;
+      const throwCd = (blades.evolved ? 0.72 : 1.05) * cdr;
+      if (this.throwTimer >= throwCd) {
+        const target = this.findNearestTarget(playerPos, enemies2, boss2, 17);
+        if (target) {
+          this.throwTimer = 0;
+          const baseAngle = Math.atan2(
+            target.group.position.x - playerPos.x,
+            target.group.position.z - playerPos.z
+          );
+          const fanCount = (blades.evolved ? 3 : 1) + Math.floor(state2.echoLevel / 2);
+          for (let f = 0; f < fanCount; f++) {
+            const offset = (f - (fanCount - 1) / 2) * 0.18;
+            this.spawnProjectile(
+              playerPos,
+              baseAngle + offset,
+              blades.evolved ? 19.5 : 16,
+              damage * 0.95,
+              blades.evolved ? "tempest" : "stiletto",
+              blades.evolved ? 2 : 1
+            );
+          }
+        }
+      }
     }
     if (state2.bell.owned) {
       this.syncBell(state2);
@@ -16601,6 +16798,21 @@ var Weapons = class {
             cx: playerPos.x,
             cz: playerPos.z
           });
+        }
+        const target = this.findNearestTarget(playerPos, enemies2, boss2, 18);
+        if (target) {
+          const angle = Math.atan2(
+            target.group.position.x - playerPos.x,
+            target.group.position.z - playerPos.z
+          );
+          this.spawnProjectile(
+            playerPos,
+            angle,
+            14.5,
+            damage * 0.9,
+            "bell",
+            bell.evolved ? 3 : 2
+          );
         }
       }
       for (let i = this.pendingRings.length - 1; i >= 0; i--) {
@@ -16672,18 +16884,258 @@ var SFX_FILES = {
   defeat: "assets/audio/defeat.ogg",
   whisper: "assets/audio/whisper.ogg"
 };
-var MUSIC_FILE = "assets/audio/ambient-night-v2.ogg";
-var MUSIC_GAIN = 0.22;
+var SFX_GAIN = 0.6;
+var SFX_LOWPASS_HZ = 4200;
+function createNoiseBuffer(ctx, seconds = 4, type = "brown") {
+  const length = Math.max(1, Math.floor(ctx.sampleRate * seconds));
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  if (type === "brown") {
+    let lastOut = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      lastOut = (lastOut + 0.015 * white) / 1.015;
+      data[i] = lastOut * 2.4;
+    }
+    return buffer;
+  }
+  let b02 = 0;
+  let b1 = 0;
+  let b2 = 0;
+  let b3 = 0;
+  let b4 = 0;
+  let b5 = 0;
+  let b6 = 0;
+  for (let i = 0; i < length; i++) {
+    const white = Math.random() * 2 - 1;
+    b02 = 0.99886 * b02 + white * 0.0555179;
+    b1 = 0.99332 * b1 + white * 0.0750759;
+    b2 = 0.969 * b2 + white * 0.153852;
+    b3 = 0.8665 * b3 + white * 0.3104856;
+    b4 = 0.55 * b4 + white * 0.5329522;
+    b5 = -0.7616 * b5 - white * 0.016898;
+    data[i] = (b02 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.03;
+    b6 = white * 0.115926;
+  }
+  return buffer;
+}
+var VenetianCanalAmbient = class {
+  ctx;
+  busGain;
+  windFilter;
+  windGain;
+  rippleFilter;
+  rippleGain;
+  windSrc = null;
+  rippleSrc = null;
+  windLfo = null;
+  windAmpLfo = null;
+  rippleLfo = null;
+  rippleAmpLfo = null;
+  active = false;
+  constructor(ctx, destination) {
+    this.ctx = ctx;
+    this.busGain = ctx.createGain();
+    this.busGain.gain.value = 0.65;
+    this.busGain.connect(destination);
+    this.windFilter = ctx.createBiquadFilter();
+    this.windFilter.type = "lowpass";
+    this.windFilter.frequency.value = 240;
+    this.windFilter.Q.value = 0.7;
+    this.windGain = ctx.createGain();
+    this.windGain.gain.value = 0.016;
+    this.windFilter.connect(this.windGain);
+    this.windGain.connect(this.busGain);
+    this.rippleFilter = ctx.createBiquadFilter();
+    this.rippleFilter.type = "lowpass";
+    this.rippleFilter.frequency.value = 175;
+    this.rippleFilter.Q.value = 1.1;
+    this.rippleGain = ctx.createGain();
+    this.rippleGain.gain.value = 0.022;
+    this.rippleFilter.connect(this.rippleGain);
+    this.rippleGain.connect(this.busGain);
+  }
+  start() {
+    if (this.active) return;
+    this.active = true;
+    const now = this.ctx.currentTime;
+    this.busGain.gain.cancelScheduledValues(now);
+    this.busGain.gain.setValueAtTime(1e-4, now);
+    this.busGain.gain.linearRampToValueAtTime(0.65, now + 2.2);
+    const windBuffer = createNoiseBuffer(this.ctx, 5, "pink");
+    this.windSrc = this.ctx.createBufferSource();
+    this.windSrc.buffer = windBuffer;
+    this.windSrc.loop = true;
+    this.windSrc.connect(this.windFilter);
+    this.windSrc.start(now);
+    this.windLfo = this.ctx.createOscillator();
+    this.windLfo.type = "sine";
+    this.windLfo.frequency.value = 0.08;
+    const windLfoGain = this.ctx.createGain();
+    windLfoGain.gain.value = 65;
+    this.windLfo.connect(windLfoGain);
+    windLfoGain.connect(this.windFilter.frequency);
+    this.windAmpLfo = this.ctx.createOscillator();
+    this.windAmpLfo.type = "sine";
+    this.windAmpLfo.frequency.value = 0.06;
+    const windAmpGain = this.ctx.createGain();
+    windAmpGain.gain.value = 6e-3;
+    this.windAmpLfo.connect(windAmpGain);
+    windAmpGain.connect(this.windGain.gain);
+    this.windLfo.start(now);
+    this.windAmpLfo.start(now);
+    const rippleBuffer = createNoiseBuffer(this.ctx, 5, "brown");
+    this.rippleSrc = this.ctx.createBufferSource();
+    this.rippleSrc.buffer = rippleBuffer;
+    this.rippleSrc.loop = true;
+    this.rippleSrc.connect(this.rippleFilter);
+    this.rippleSrc.start(now);
+    this.rippleLfo = this.ctx.createOscillator();
+    this.rippleLfo.type = "sine";
+    this.rippleLfo.frequency.value = 0.25;
+    const rippleLfoGain = this.ctx.createGain();
+    rippleLfoGain.gain.value = 42;
+    this.rippleLfo.connect(rippleLfoGain);
+    rippleLfoGain.connect(this.rippleFilter.frequency);
+    this.rippleAmpLfo = this.ctx.createOscillator();
+    this.rippleAmpLfo.type = "sine";
+    this.rippleAmpLfo.frequency.value = 0.18;
+    const rippleAmpGain = this.ctx.createGain();
+    rippleAmpGain.gain.value = 8e-3;
+    this.rippleAmpLfo.connect(rippleAmpGain);
+    rippleAmpGain.connect(this.rippleGain.gain);
+    this.rippleLfo.start(now);
+    this.rippleAmpLfo.start(now);
+  }
+  setIntensity(intensity) {
+    const clamped = Math.max(0.5, Math.min(1.25, intensity));
+    const now = this.ctx.currentTime;
+    this.windGain.gain.setTargetAtTime(0.015 * clamped, now, 0.5);
+    this.rippleGain.gain.setTargetAtTime(0.021 * (0.9 + 0.1 * clamped), now, 0.5);
+  }
+  stop() {
+    if (!this.active) return;
+    this.active = false;
+    const now = this.ctx.currentTime;
+    this.busGain.gain.cancelScheduledValues(now);
+    this.busGain.gain.setValueAtTime(Math.max(1e-4, this.busGain.gain.value), now);
+    this.busGain.gain.exponentialRampToValueAtTime(1e-4, now + 0.6);
+    window.setTimeout(() => {
+      try {
+        this.windSrc?.stop();
+        this.rippleSrc?.stop();
+        this.windLfo?.stop();
+        this.windAmpLfo?.stop();
+        this.rippleLfo?.stop();
+        this.rippleAmpLfo?.stop();
+      } catch {
+      }
+      this.windSrc?.disconnect();
+      this.rippleSrc?.disconnect();
+      this.windLfo?.disconnect();
+      this.windAmpLfo?.disconnect();
+      this.rippleLfo?.disconnect();
+      this.rippleAmpLfo?.disconnect();
+      this.windSrc = null;
+      this.rippleSrc = null;
+      this.windLfo = null;
+      this.windAmpLfo = null;
+      this.rippleLfo = null;
+      this.rippleAmpLfo = null;
+    }, 650);
+  }
+};
+var VenetianGothicBgm = class {
+  ctx;
+  bgmGain;
+  filter;
+  timerId = null;
+  step = 0;
+  running = false;
+  intensity = 1;
+  // Muted D Phrygian Dominant palette
+  scaleMidi = [50, 51, 54, 55, 57, 58, 60, 62];
+  constructor(ctx, destination, volume = 0.042) {
+    this.ctx = ctx;
+    this.bgmGain = ctx.createGain();
+    this.bgmGain.gain.value = volume;
+    this.filter = ctx.createBiquadFilter();
+    this.filter.type = "lowpass";
+    this.filter.frequency.value = 340;
+    this.filter.Q.value = 0.9;
+    this.filter.connect(this.bgmGain);
+    this.bgmGain.connect(destination);
+  }
+  midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+  triggerSoftTone(freq, duration, peakGain) {
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const env = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+    env.gain.setValueAtTime(1e-4, now);
+    env.gain.linearRampToValueAtTime(peakGain, now + 0.14);
+    env.gain.exponentialRampToValueAtTime(1e-4, now + duration);
+    osc.connect(env);
+    env.connect(this.filter);
+    osc.start(now);
+    osc.stop(now + duration + 0.04);
+  }
+  setIntensity(intensity) {
+    this.intensity = Math.max(0.7, Math.min(1.2, intensity));
+  }
+  start() {
+    if (this.running) return;
+    this.running = true;
+    this.step = 0;
+    const tickMs = 560;
+    this.timerId = window.setInterval(() => {
+      if (!this.running || this.ctx.state !== "running") return;
+      const now = this.ctx.currentTime;
+      const modFreq = 280 + Math.sin(now * 0.22) * 75 * this.intensity;
+      this.filter.frequency.setTargetAtTime(modFreq, now, 0.35);
+      if (this.step % 8 === 0) {
+        this.triggerSoftTone(this.midiToFreq(38), 4.2, 0.14 * this.intensity);
+      }
+      const pattern = [0, -1, -1, 1, -1, -1, 4, -1, -1, 2, -1, -1, 5, -1, 0, -1];
+      const idx = pattern[this.step % pattern.length];
+      if (idx >= 0) {
+        this.triggerSoftTone(this.midiToFreq(this.scaleMidi[idx]), 2.1, 0.065 * this.intensity);
+      }
+      this.step += 1;
+    }, tickMs);
+  }
+  stop() {
+    this.running = false;
+    if (this.timerId !== null) {
+      clearInterval(this.timerId);
+      this.timerId = null;
+    }
+  }
+};
 var AudioEngine = class {
   sound = null;
   buffers = /* @__PURE__ */ new Map();
-  musicBuffer = null;
-  musicSource = null;
   loadPromise = null;
   unlocked = false;
   wantMusic = false;
   lastPlayed = /* @__PURE__ */ new Map();
   whisperTimer = 4 + Math.random() * 3;
+  /**
+   * Last requested night intensity. startNight() runs BEFORE startMusic()
+   * (game-main.ts:246 vs :259), so setNightIntensity() may arrive while
+   * bgm/ambient do not exist yet — the value is stored here and applied
+   * when the classes are constructed in ensureSound(). (Bug found by the
+   * audio-bgm harness 29 Nov 13:48 WIB: night-1 intensity stayed 1.0.)
+   */
+  intensity = 1;
+  /** Synthesized BGM + ambient (Alvin's classes, wired to remix.audio()). */
+  bgm = null;
+  ambient = null;
+  /** Gentle lowpass on the SFX bus (Alvin 29 Nov 13:44 WIB: menusuk). */
+  sfxFilter = null;
   constructor() {
     const unlock = () => {
       this.unlocked = true;
@@ -16695,6 +17147,26 @@ var AudioEngine = class {
   ensureSound() {
     if (!this.sound) {
       this.sound = remix.audio();
+      const ctx = this.sound.context;
+      this.sfxFilter = ctx.createBiquadFilter();
+      this.sfxFilter.type = "lowpass";
+      this.sfxFilter.frequency.value = SFX_LOWPASS_HZ;
+      this.sfxFilter.Q.value = 0.7;
+      this.sfxFilter.connect(this.sound.sfx);
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -18;
+      compressor.knee.value = 24;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.02;
+      compressor.release.value = 0.25;
+      const masterGain = ctx.createGain();
+      masterGain.gain.value = 0.72;
+      masterGain.connect(compressor);
+      compressor.connect(this.sound.music);
+      this.bgm = new VenetianGothicBgm(ctx, masterGain, 0.042);
+      this.ambient = new VenetianCanalAmbient(ctx, masterGain);
+      this.bgm.setIntensity(this.intensity);
+      this.ambient.setIntensity(this.intensity);
       this.sound.context.addEventListener("statechange", () => {
         if (this.sound?.context.state === "running" && this.wantMusic) {
           this.tryStartMusic();
@@ -16703,22 +17175,18 @@ var AudioEngine = class {
     }
     return this.sound;
   }
-  /** Fetches + decodes every file once. Safe to call before any gesture. */
+  /** Fetches + decodes every SFX file once. Safe to call before any gesture. */
   ensureLoaded() {
     if (this.loadPromise) return this.loadPromise;
     const sound2 = this.ensureSound();
-    const entries = [
-      ...Object.entries(SFX_FILES),
-      ["music", MUSIC_FILE]
-    ];
+    const entries = Object.entries(SFX_FILES);
     this.loadPromise = Promise.all(
       entries.map(async ([key, path]) => {
         try {
           const res = await fetch(path);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const buf = await sound2.context.decodeAudioData(await res.arrayBuffer());
-          if (key === "music") this.musicBuffer = buf;
-          else this.buffers.set(key, buf);
+          this.buffers.set(key, buf);
         } catch (err) {
           console.warn(`[audio] could not load ${path}:`, err);
         }
@@ -16739,57 +17207,48 @@ var AudioEngine = class {
       src.buffer = buf;
       src.playbackRate.value = opts.rate ?? 1;
       const gain = sound2.context.createGain();
-      gain.gain.value = opts.volume ?? 1;
+      gain.gain.value = (opts.volume ?? 1) * SFX_GAIN;
+      const out = this.sfxFilter ?? sound2.sfx;
       src.connect(gain);
       if (opts.pan !== void 0) {
         const panner = sound2.context.createStereoPanner();
         panner.pan.value = Math.max(-1, Math.min(1, opts.pan));
         gain.connect(panner);
-        panner.connect(sound2.sfx);
+        panner.connect(out);
       } else {
-        gain.connect(sound2.sfx);
+        gain.connect(out);
       }
       src.start();
     });
   }
-  /** Starts the ambient loop — pending until the first gesture. */
+  /** Starts the synthesized BGM + canal ambient — pending until the first gesture. */
   startMusic() {
     this.wantMusic = true;
-    void this.ensureLoaded().then(() => this.tryStartMusic());
+    this.ensureSound();
+    void this.ensureLoaded();
+    this.tryStartMusic();
   }
   tryStartMusic() {
     const sound2 = this.sound;
-    if (!this.wantMusic || !this.unlocked || this.musicSource) return;
-    if (!this.musicBuffer || !sound2) return;
+    if (!this.wantMusic || !this.unlocked || !sound2 || !this.bgm || !this.ambient) return;
     if (sound2.context.state !== "running") {
       void sound2.context.resume();
       return;
     }
-    const src = sound2.context.createBufferSource();
-    src.buffer = this.musicBuffer;
-    src.loop = true;
-    const gain = sound2.context.createGain();
-    gain.gain.value = MUSIC_GAIN;
-    const filter = sound2.context.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 1400;
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(sound2.music);
-    src.start();
-    this.musicSource = src;
+    this.bgm.start();
+    this.ambient.start();
   }
-  /** Stops the loop (game over). Play Again re-arms it via startMusic(). */
+  /** Stops BGM + ambient (game over). Play Again re-arms it via startMusic(). */
   stopMusic() {
     this.wantMusic = false;
-    if (this.musicSource) {
-      try {
-        this.musicSource.stop();
-      } catch {
-      }
-      this.musicSource.disconnect();
-      this.musicSource = null;
-    }
+    this.bgm?.stop();
+    this.ambient?.stop();
+  }
+  /** Night intensity for BGM + ambient (Alvin's API; called from startNight). */
+  setNightIntensity(intensity) {
+    this.intensity = intensity;
+    this.bgm?.setIntensity(intensity);
+    this.ambient?.setIntensity(intensity);
   }
   /** Enemy whisper: a quiet breathy cue on a random 4–9 s timer while
    * foes are alive. Call once per frame from the game loop. */
@@ -20967,6 +21426,13 @@ pmrem.dispose();
 globalThis.__foglight = {
   renderer,
   scene,
+  audio,
+  // Getter (not a plain property): `weapons` is a `let` declared at
+  // line ~199, after this handle — a plain reference here is a TDZ
+  // error (TS2448/TS2454). Same lazy pattern as state/playerPos below.
+  get weapons() {
+    return weapons;
+  },
   get state() {
     return state;
   },
@@ -21125,6 +21591,7 @@ function startRun(levelIndex = level) {
 }
 function startNight(night) {
   state.night = night;
+  audio.setNightIntensity(0.7 + (night - 1) * 0.1);
   state.time = 0;
   state.intermission = 0;
   state.bossSpawned = false;
