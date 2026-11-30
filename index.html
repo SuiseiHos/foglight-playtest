@@ -53,9 +53,13 @@
     border-radius: 2px;
   }
 
-  /* Virtual joystick — coarse pointers (touch) only; hidden on desktop. */
+  /* Virtual joystick — coarse pointers (touch) only; hidden on desktop.
+     Base inset 36px from the left edge (Alvin 30 Nov: stick too close to the
+     screen edge — dragging left ran the thumb off the phone screen).
+     Stick is 124px wide, knob travel 44px, so full-left finger now sits
+     36+62-44 = 54px from the edge instead of 36px. */
   #pt-stick {
-    position: fixed; left: calc(18px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom));
+    position: fixed; left: calc(36px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom));
     width: 124px; height: 124px; border-radius: 50%; z-index: 15; display: none;
     border: 2px solid rgba(201, 162, 39, 0.55); background: rgba(13, 10, 8, 0.35);
     touch-action: none; user-select: none; -webkit-user-select: none;
