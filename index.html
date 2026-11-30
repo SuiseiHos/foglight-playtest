@@ -125,10 +125,12 @@
         hapticFeedback: function () {}
       }
     },
-    // Leaderboard stub (29 Nov): the game records the run score here now
-    // (recordScore in game-main.ts) instead of gameOver, so the host
-    // RUN COMPLETE overlay never appears. Keeps the best score per
-    // leaderboard key in window.__ptLeaderboard for inspection.
+    // Leaderboard stub (30 Nov): the game records the run score via
+    // remix.gameOver(score) — the SDK's canonical scored-game path —
+    // and the host RUN COMPLETE overlay + PLAY AGAIN (below) restarts
+    // the run through onPlayAgain. Keeps the best score per
+    // leaderboard key in window.__ptLeaderboard for inspection
+    // (writeRecord is no longer called by the game).
     leaderboards: {
       createSubmissionId: function () { return 'pt-' + Date.now() + '-' + Math.floor(Math.random() * 1e6); },
       writeRecord: function (input) {
@@ -264,6 +266,6 @@
   }
 })();
 </script>
-<script type="module" src="./game.js?v=4243297"></script>
+<script type="module" src="./game.js?v=286b81a"></script>
 </body>
 </html>
